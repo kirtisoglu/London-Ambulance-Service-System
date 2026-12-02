@@ -1,0 +1,99 @@
+{
+  "instance": "4x4",
+  "spec": {
+    "rows": 4,
+    "cols": 4,
+    "w": 400,
+    "units": 4,
+    "c_max": 2,
+    "c_super": [
+      2,
+      4
+    ],
+    "kappa": 2,
+    "demand_seed": 7,
+    "candidates": [
+      [
+        0,
+        0
+      ],
+      [
+        0,
+        3
+      ],
+      [
+        3,
+        0
+      ],
+      [
+        3,
+        3
+      ],
+      [
+        1,
+        2
+      ]
+    ]
+  },
+  "demand": [
+    114,
+    101,
+    104,
+    112,
+    99,
+    107,
+    110,
+    85,
+    80,
+    88,
+    87,
+    112,
+    114,
+    80,
+    97,
+    110
+  ],
+  "sets": {
+    "model": {
+      "plans_enumerated": 726,
+      "level1_states_enumerated": 566,
+      "plans_of_program": 726,
+      "integer_solutions_of_program": 13505,
+      "integer_solutions_expected": 13505,
+      "in_enumeration_not_in_program": 0,
+      "in_program_not_in_enumeration": 0,
+      "enumerated_plans_rejected_by_checker": 0,
+      "program_solutions_rejected_by_checker": 0,
+      "plans_with_wrong_number_of_placements": 0,
+      "optimum_of_program": 4273.0,
+      "minimum_over_enumeration": 4273.0,
+      "variables": 710,
+      "constraints": 1284,
+      "seconds_enumeration": 0.5,
+      "seconds_pool": 48.6,
+      "coincide": true
+    },
+    "state-space": {
+      "plans_enumerated": 4775,
+      "level1_states_enumerated": 3087,
+      "plans_of_program": 4775,
+      "integer_solutions_of_program": 70496,
+      "integer_solutions_expected": 70496,
+      "in_enumeration_not_in_program": 0,
+      "in_program_not_in_enumeration": 0,
+      "enumerated_plans_rejected_by_checker": 0,
+      "program_solutions_rejected_by_checker": 0,
+      "plans_with_wrong_number_of_placements": 0,
+      "optimum_of_program": 4100.0,
+      "minimum_over_enumeration": 4100.0,
+      "variables": 710,
+      "constraints": 1284,
+      "seconds_enumeration": 3.2,
+      "seconds_pool": 290.5,
+      "coincide": true
+    }
+  },
+  "model_plans_with_full_coverage": 726,
+  "of_which_in_state_space": 726,
+  "all_checks_pass": true
+}

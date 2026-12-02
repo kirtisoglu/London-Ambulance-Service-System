@@ -16,6 +16,14 @@ Outputs:
 Run:
     python -m falcomchain_experiments.gurobi.run_falcom 100
     python -m falcomchain_experiments.gurobi.run_falcom 400
+
+``--feasible-set model`` adds constraint (6) of the model at level 1 as an
+acceptance rule (a proposal that leaves a district outside (1 -+ eps) w c is
+rejected, and the initial plan is redrawn until it satisfies the rule), so
+that every state of the run, and its best state, is a feasible solution of
+the model the exact optimum is computed on. The default, ``state-space``,
+is the proposal alone. ``--tag`` adds a suffix to the output names and
+``--no-plots`` skips the plotly figures.
 """
 
 from __future__ import annotations
@@ -54,6 +62,27 @@ from falcomchain_experiments.gurobi.plot_falcom_solution import plot_falcom_solu
 tree_mod = importlib.import_module("falcomchain.tree.tree")
 
 HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE))
+import feasible_sets as fsets  # noqa: E402
+
+
+def model_rule(instance: str):
+    """Constraint (6) at level 1 as a validator ``Partition -> bool``.
+
+    Every district must lie within ``(1 -+ eps^1) w c``, evaluated in exact
+    arithmetic by ``feasible_sets``. The level-2 window of constraint (6) is
+    the one the proposal already enforces.
+    """
+    inst, _ = fsets.load_grid_instance(instance)
+
+    def level1_in_model(partition) -> bool:
+        for did, nodes in partition.parts.items():
+            lo, hi = fsets.window(inst.params, 1, int(partition.teams[did]), "model")
+            if not (lo <= sum(inst.demand[int(v)] for v in nodes) <= hi):
+                return False
+        return True
+
+    return level1_in_model
 
 
 # ----- uniform cut weighting overrides ------------------------------------
@@ -512,11 +541,20 @@ def run(instance: str, args):
         except Exception:
             pass
 
+    # ------ Feasible set of the run ------
+    feasible_set = getattr(args, "feasible_set", "state-space")
+    tag = getattr(args, "tag", None) or ""
+    tag = f"_{tag}" if tag else ""
+    validators = [model_rule(instance)] if feasible_set == "model" else []
+    print(f"  feasible set: {feasible_set}"
+          + (" (constraint (6) at level 1 as an acceptance rule)" if validators else ""))
+
     # ------ Initial partition (retry with fresh seeds on deadlock) ------
     t0 = time.perf_counter()
     partition = None
     last_exc = None
-    seed_tries = [args.seed] + [args.seed + k for k in range(1, 50) if args.seed + k != args.seed]
+    seed_tries = [args.seed] + [args.seed + k for k in range(1, 50 if not validators else 500)
+                                if args.seed + k != args.seed]
     for seed_try in seed_tries:
         _random.seed(seed_try)
         if hasattr(tree_mod, "rng"):
@@ -570,6 +608,9 @@ def run(instance: str, args):
                       f"districts); replaced with deterministic "
                       f"super-partition: {len(set(new_sa.values()))} "
                       f"super-districts.")
+            if validators and not all(v(partition) for v in validators):
+                partition = None
+                raise RuntimeError("initial plan outside the windows of the model")
             if seed_try != args.seed:
                 print(f"  [seed retry] succeeded at seed={seed_try}")
             break
@@ -626,7 +667,7 @@ def run(instance: str, args):
         wall_time_s=init_elapsed, meta=meta, R1=R1_init, R2=R2_init,
         args=args, label="initial", l1_fac=l1f_init, l2_fac=l2f_init,
     )
-    out_init_json = HERE / f"solution_{instance}_falcom_initial.json"
+    out_init_json = HERE / f"solution_{instance}_falcom{tag}_initial.json"
     with open(out_init_json, "w") as f:
         json.dump(sol_init, f, indent=2)
 
@@ -763,7 +804,7 @@ def run(instance: str, args):
         return accept
 
     chain = MarkovChain(
-        proposal=proposal, constraints=[], accept=sa_accept,
+        proposal=proposal, constraints=validators, accept=sa_accept,
         initial_state=state, total_steps=args.steps,
     )
 
@@ -819,12 +860,14 @@ def run(instance: str, args):
         R1=R1_final, R2=R2_final, args=args, label="final",
         l1_fac=l1f_final, l2_fac=l2f_final,
     )
-    out_final_json = HERE / f"solution_{instance}_falcom_final.json"
+    sol_final["feasible_set"] = feasible_set
+    sol_final["rejected_by_acceptance_rule"] = int(chain.rejections.get("constraint_failed", 0))
+    out_final_json = HERE / f"solution_{instance}_falcom{tag}_final.json"
     with open(out_final_json, "w") as f:
         json.dump(sol_final, f, indent=2)
 
     # ------ Trajectory ------
-    traj_path = HERE / f"solution_{instance}_falcom_trajectory.json"
+    traj_path = HERE / f"solution_{instance}_falcom{tag}_trajectory.json"
     with open(traj_path, "w") as f:
         json.dump({"steps": [t[0] for t in traj],
                    "R1_plus_R2_current": [t[1] for t in traj],
@@ -835,19 +878,25 @@ def run(instance: str, args):
                    "steps_total": args.steps,
                    "beta_magnitude": args.beta_magnitude,
                    "accept_rule": "simulated_annealing",
+                   "feasible_set": feasible_set,
+                   "rejected_by_acceptance_rule": int(chain.rejections.get("constraint_failed", 0)),
                    "diag": diag,
                    "accept_log": [accept_log[i] if accept_log[i] is not None
                                   else "stall"
                                   for i in range(1, args.steps + 1)]}, f, indent=2)
 
+    if getattr(args, "no_plots", False):
+        print(f"  wrote {out_init_json.name}, {out_final_json.name}, {traj_path.name}")
+        return
+
     # ------ Plotly figures ------
     fig_init = plot_falcom_solution(g_nx, sol_init)
     fig_init.update_layout(title=f"FalCom initial — grid_{instance} (R1+R2={R1_init+R2_init:.1f})")
-    fig_init.write_html(HERE / f"solution_{instance}_falcom_initial.html")
+    fig_init.write_html(HERE / f"solution_{instance}_falcom{tag}_initial.html")
 
     fig_final = plot_falcom_solution(g_nx, sol_final)
     fig_final.update_layout(title=f"FalCom best — grid_{instance} (R1+R2={best_obj:.1f}, {args.steps} steps)")
-    fig_final.write_html(HERE / f"solution_{instance}_falcom_final.html")
+    fig_final.write_html(HERE / f"solution_{instance}_falcom{tag}_final.html")
 
     # Trajectory plot: current (noisy SA walk) + best-so-far (monotone).
     fig_traj = go.Figure()
@@ -876,7 +925,7 @@ def run(instance: str, args):
         yaxis_title="R¹ + R²  (max-of-radii at each level)",
         template="plotly_white",
     )
-    fig_traj.write_html(HERE / f"solution_{instance}_falcom_trajectory.html")
+    fig_traj.write_html(HERE / f"solution_{instance}_falcom{tag}_trajectory.html")
 
     print(f"  wrote:")
     print(f"    {out_init_json.name}")
@@ -922,6 +971,12 @@ def main():
                          "reheating T between cycles to escape local optima.")
     ap.add_argument("--n-cycles", type=int, default=5,
                     help="Number of reheat cycles (only used with --cooling cyclic).")
+    ap.add_argument("--feasible-set", choices=["state-space", "model"], default="state-space",
+                    help="state-space: the proposal alone. model: constraint (6) "
+                         "at level 1 as an acceptance rule.")
+    ap.add_argument("--tag", type=str, default=None,
+                    help="Suffix of the output names: solution_<N>_falcom_<tag>_*.")
+    ap.add_argument("--no-plots", action="store_true", help="Skip the plotly figures.")
     args = ap.parse_args()
     run(args.instance, args)
 

@@ -1,0 +1,110 @@
+{
+  "instance": "400",
+  "n_seeds": 8,
+  "total_wall_s": 404.5693374749999,
+  "results": [
+    {
+      "seed": 100,
+      "ok": true,
+      "elapsed_s": 46.953428316999634,
+      "obj_value": 384206.0,
+      "R1": 175004.0,
+      "R2": 209202.0,
+      "initial_R1_plus_R2": 576222.0,
+      "rejected_by_acceptance_rule": 1589,
+      "chain_elapsed_s": 46.825409422999655
+    },
+    {
+      "seed": 200,
+      "ok": true,
+      "elapsed_s": 52.48277486899951,
+      "obj_value": 415648.0,
+      "R1": 180107.0,
+      "R2": 235541.0,
+      "initial_R1_plus_R2": 599828.0,
+      "rejected_by_acceptance_rule": 1510,
+      "chain_elapsed_s": 52.38908750900009
+    },
+    {
+      "seed": 300,
+      "ok": true,
+      "elapsed_s": 43.97185762299978,
+      "obj_value": 400741.0,
+      "R1": 180507.0,
+      "R2": 220234.0,
+      "initial_R1_plus_R2": 534749.0,
+      "rejected_by_acceptance_rule": 2124,
+      "chain_elapsed_s": 43.88267509200068
+    },
+    {
+      "seed": 400,
+      "ok": true,
+      "elapsed_s": 78.6650401930001,
+      "obj_value": 405419.0,
+      "R1": 175823.0,
+      "R2": 229596.0,
+      "initial_R1_plus_R2": 538761.0,
+      "rejected_by_acceptance_rule": 1649,
+      "chain_elapsed_s": 78.57798412700049
+    },
+    {
+      "seed": 500,
+      "ok": true,
+      "elapsed_s": 44.18386759399982,
+      "obj_value": 379056.0,
+      "R1": 162606.0,
+      "R2": 216450.0,
+      "initial_R1_plus_R2": 486904.0,
+      "rejected_by_acceptance_rule": 1433,
+      "chain_elapsed_s": 44.098728659999324
+    },
+    {
+      "seed": 600,
+      "ok": true,
+      "elapsed_s": 44.62807387000066,
+      "obj_value": 410816.0,
+      "R1": 174826.0,
+      "R2": 235990.0,
+      "initial_R1_plus_R2": 511981.0,
+      "rejected_by_acceptance_rule": 1439,
+      "chain_elapsed_s": 44.544639566000114
+    },
+    {
+      "seed": 700,
+      "ok": true,
+      "elapsed_s": 48.436316080000324,
+      "obj_value": 401713.0,
+      "R1": 170586.0,
+      "R2": 231127.0,
+      "initial_R1_plus_R2": 537831.0,
+      "rejected_by_acceptance_rule": 1410,
+      "chain_elapsed_s": 47.43181857899981
+    },
+    {
+      "seed": 800,
+      "ok": true,
+      "elapsed_s": 45.21478804599974,
+      "obj_value": 409966.0,
+      "R1": 175580.0,
+      "R2": 234386.0,
+      "initial_R1_plus_R2": 538623.0,
+      "rejected_by_acceptance_rule": 1205,
+      "chain_elapsed_s": 45.133181602999684
+    }
+  ],
+  "feasible_set": "model",
+  "params": {
+    "steps": 10000,
+    "beta_magnitude": 1.0,
+    "eps": 0.15,
+    "rule": "per_team",
+    "c_l1": [
+      1,
+      2
+    ],
+    "c_l2": [
+      2,
+      5
+    ]
+  }
+}

@@ -10,3 +10,11 @@ logs/
 data/derived/real_stations_u97_5chains/snap_*
 data/derived/real_stations_u97_5chains/trace_*
 data/derived/real_stations_u97_5chains/summary_*
+
+# per-seed trajectories of the annealing runs inside the model's feasible set (the best run's is kept)
+falcomchain_experiments/gurobi/solution_*_falcom_model*_seed*_trajectory.json
+# working files of the long annealing runs, merged by summarize_feasible_sets.py from the per-seed finals
+falcomchain_experiments/gurobi/solution_*_falcom_model_T200000_?_final.json
+falcomchain_experiments/gurobi/solution_*_falcom_model_T200000_?_initial.json
+falcomchain_experiments/gurobi/solution_*_falcom_model_T200000_?_trajectory.json
+falcomchain_experiments/gurobi/solution_*_falcom_model_T200000_?_multistart_*

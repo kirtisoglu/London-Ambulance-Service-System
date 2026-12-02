@@ -1,0 +1,110 @@
+{
+  "instance": "100",
+  "n_seeds": 8,
+  "total_wall_s": 200.66864634300055,
+  "results": [
+    {
+      "seed": 100,
+      "ok": true,
+      "elapsed_s": 25.19080280199978,
+      "obj_value": 62225.0,
+      "R1": 23391.0,
+      "R2": 38834.0,
+      "initial_R1_plus_R2": 87840.0,
+      "rejected_by_acceptance_rule": 890,
+      "chain_elapsed_s": 25.16532058299981
+    },
+    {
+      "seed": 200,
+      "ok": true,
+      "elapsed_s": 25.7376782500005,
+      "obj_value": 63387.0,
+      "R1": 23959.0,
+      "R2": 39428.0,
+      "initial_R1_plus_R2": 91512.0,
+      "rejected_by_acceptance_rule": 1003,
+      "chain_elapsed_s": 25.713861522000116
+    },
+    {
+      "seed": 300,
+      "ok": true,
+      "elapsed_s": 25.514864121000755,
+      "obj_value": 64743.0,
+      "R1": 25377.0,
+      "R2": 39366.0,
+      "initial_R1_plus_R2": 94481.0,
+      "rejected_by_acceptance_rule": 860,
+      "chain_elapsed_s": 25.489979297999525
+    },
+    {
+      "seed": 400,
+      "ok": true,
+      "elapsed_s": 24.62656020399936,
+      "obj_value": 63213.0,
+      "R1": 23959.0,
+      "R2": 39254.0,
+      "initial_R1_plus_R2": 80429.0,
+      "rejected_by_acceptance_rule": 902,
+      "chain_elapsed_s": 24.598631904000285
+    },
+    {
+      "seed": 500,
+      "ok": true,
+      "elapsed_s": 24.983398889000455,
+      "obj_value": 62967.0,
+      "R1": 23817.0,
+      "R2": 39150.0,
+      "initial_R1_plus_R2": 88783.0,
+      "rejected_by_acceptance_rule": 903,
+      "chain_elapsed_s": 24.957739080000465
+    },
+    {
+      "seed": 600,
+      "ok": true,
+      "elapsed_s": 26.011354021000443,
+      "obj_value": 63564.0,
+      "R1": 23766.0,
+      "R2": 39798.0,
+      "initial_R1_plus_R2": 86440.0,
+      "rejected_by_acceptance_rule": 953,
+      "chain_elapsed_s": 25.984762727999623
+    },
+    {
+      "seed": 700,
+      "ok": true,
+      "elapsed_s": 24.158735678000085,
+      "obj_value": 63059.0,
+      "R1": 23699.0,
+      "R2": 39360.0,
+      "initial_R1_plus_R2": 85307.0,
+      "rejected_by_acceptance_rule": 829,
+      "chain_elapsed_s": 24.133136069999637
+    },
+    {
+      "seed": 800,
+      "ok": true,
+      "elapsed_s": 24.409908458000245,
+      "obj_value": 63263.0,
+      "R1": 24009.0,
+      "R2": 39254.0,
+      "initial_R1_plus_R2": 84790.0,
+      "rejected_by_acceptance_rule": 972,
+      "chain_elapsed_s": 24.379677826999796
+    }
+  ],
+  "feasible_set": "model",
+  "params": {
+    "steps": 10000,
+    "beta_magnitude": 1.0,
+    "eps": 0.15,
+    "rule": "per_team",
+    "c_l1": [
+      1,
+      2
+    ],
+    "c_l2": [
+      2,
+      5
+    ]
+  }
+}

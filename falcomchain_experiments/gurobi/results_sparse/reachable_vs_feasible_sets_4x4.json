@@ -1,0 +1,44 @@
+{
+  "instance": "4x4",
+  "reachable_plans": 614,
+  "reachable_level1": 454,
+  "reachable_single_communicating_class": true,
+  "model_plans": 726,
+  "model_level1": 566,
+  "state_space_plans": 4775,
+  "state_space_level1": 3087,
+  "reachable_in_state_space": 614,
+  "reachable_in_model": 614,
+  "model_in_state_space": 726,
+  "model_plans_not_reachable": 112,
+  "minimum": {
+    "reachable": 4273.0,
+    "model": 4273.0,
+    "state_space": 4100.0
+  },
+  "median": {
+    "reachable": 5501.5,
+    "model": 5571.5,
+    "state_space": 5239.0
+  },
+  "optimal_plans_of_model": 2,
+  "optimal_plans_of_model_reachable": 2,
+  "optimal_plans_of_state_space": 1,
+  "optimal_plans_of_state_space_reachable": 0,
+  "state_space_plans_better_than_best_reachable": 22,
+  "of_which_in_model": 0,
+  "loads": {
+    "reachable": [
+      0.88875,
+      1.1475
+    ],
+    "model": [
+      0.85,
+      1.15
+    ],
+    "state_space": [
+      0.7275,
+      1.3225
+    ]
+  }
+}

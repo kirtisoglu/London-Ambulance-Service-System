@@ -14,7 +14,9 @@ and figures to ``paper/sources/figures/sec7/``:
     fig_forgetting.pdf  share of the initial boundary still in place
     fig_placement.pdf   sampled objective values against the exact optimum
 
-    python paper/text_generators/make_sec7_grids.py
+    python paper/text_generators/make_sec7_grids.py              # everything
+    python paper/text_generators/make_sec7_grids.py placement    # one part: enum, stability,
+                                                                 # rejections, scal, placement, ablation
 """
 from __future__ import annotations
 
@@ -390,52 +392,121 @@ def tab_scal():
 
 
 # ---------------------------------------------------------------------------
-# placement of the ensemble relative to the optimum
+# placement of the ensemble relative to the optimum, on one feasible set at a time
 # ---------------------------------------------------------------------------
 
+SET_LABEL = {"model": "model", "state-space": "state space"}
+
+
 def fig_placement():
-    out = {}
+    """Table and figure of the exact comparison, from ``gurobi/summarize_feasible_sets.py``.
+
+    Each row compares plans with the optimum of a program for which they are
+    feasible: the chain with constraint (6) as an acceptance rule against the
+    optimum of the model, and the chain as it is against the optimum of the
+    program whose feasible set is the state space.
+    """
+    path = EXP / "gurobi/results_sparse/feasible_sets_summary.json"
+    if not path.exists():
+        return
+    summary = J(path)
+    out = {"formulation": {}}
+    for name, v in summary.get("formulation", {}).items():
+        out["formulation"][name] = {
+            fs_: {k: r[k] for k in ("plans_enumerated", "level1_states_enumerated", "plans_of_program",
+                                    "integer_solutions_of_program", "integer_solutions_expected",
+                                    "optimum_of_program", "minimum_over_enumeration", "coincide")}
+            for fs_, r in v["sets"].items()}
+        out["formulation"][name]["all_checks_pass"] = v["all_checks_pass"]
     fig, axes = plt.subplots(1, 2, figsize=(6.6, 2.4))
-    for ax, n in zip(axes, (100, 400)):
-        p = EXP / f"gurobi/results_sparse/sample_energy_{n}.json"
-        if not p.exists():
-            return
-        d = J(p)
-        opt = d["optimum"]
-        burn = d["chains"][0]["steps"] // 5
-        tot = np.concatenate([np.array(c["E1"][burn:]) + np.array(c["E2"][burn:]) for c in d["chains"]])
-        rel = tot / opt
-        ax.hist(rel, bins=50, color=C[0], alpha=0.75)
+    rows = []
+    for ax, n in zip(axes, ("100", "400")):
+        entry = summary[n]
+        out[n] = {"sites": entry["sites"], "units": entry["units"]}
+        for fs_, r in entry["sets"].items():
+            e, a, al = r["ensemble"], r["annealed"], r["annealed_long"]
+            opt = r["optimum"]
+            o = {"optimum": opt, "proven": opt is not None, "seconds": r.get("optimum_seconds"),
+                 "solver": r.get("optimum_solver"), "source": r.get("optimum_source"),
+                 "lower_bound": r.get("lower_bound"), "upper_bound": r.get("upper_bound"),
+                 "exact": [{k: x[k] for k in ("file", "program", "objective", "proven_optimal", "seconds", "solver",
+                                              "feasible_for_model", "feasible_for_state_space", "loads")}
+                           for x in r["exact"]]}
+            if e:
+                o.update({"states": e["states"], "states_feasible": e["states_feasible_for_this_set"],
+                          "share_feasible_for_other_set": e["share_feasible_for_other_set"],
+                          "acceptance": e["acceptance"], "rejected_by_rule": e["rejected_by_acceptance_rule"],
+                          "load_range": e["load_range"],
+                          "chain_mean_spread": (max(e["chain_means"]) - min(e["chain_means"])) / min(e["chain_means"])})
+                d = J(EXP / f"gurobi/results_sparse/sample_energy_{n}{'' if fs_ == 'state-space' else '_model'}.json")
+                burn = d["chains"][0]["steps"] // 5
+                tot = np.concatenate([np.array(c["E1"][burn:]) + np.array(c["E2"][burn:]) for c in d["chains"]])
+                o["abs"] = {"min": float(tot.min()), "q05": float(np.quantile(tot, .05)), "median": float(np.median(tot)),
+                            "q95": float(np.quantile(tot, .95)), "max": float(tot.max())}
+                if opt:
+                    rel = tot / opt
+                    o.update({"min": float(rel.min()), "q05": float(np.quantile(rel, .05)), "median": float(np.median(rel)),
+                              "q95": float(np.quantile(rel, .95)), "max": float(rel.max()),
+                              "share_within_10pct": float((rel <= 1.10).mean()),
+                              "share_within_15pct": float((rel <= 1.15).mean())})
+                    if fs_ == "model":
+                        ax.hist(rel, bins=50, color=C[0], alpha=0.75)
+                    else:
+                        ax.hist(rel, bins=50, histtype="step", color=C[4], lw=0.9)
+            for key, src in (("annealed", a), ("annealed_long", al)):
+                if src:
+                    o[key] = {"steps": src["steps"], "runs": src["runs"], "best": src["best"],
+                              "seconds_per_run": src.get("seconds_per_run"),
+                              "all_feasible": src.get("all_feasible_for_this_set"),
+                              "runs_feasible_for_model": src.get("runs_feasible_for_model"),
+                              "best_over_optimum": (src["best"] / opt) if opt else None}
+            out[n][fs_] = o
+            rows.append((n, fs_, entry, o))
+        m = out[n]["model"]
         ax.axvline(1.0, color=C[1], lw=1.5)
-        ax.text(1.0, ax.get_ylim()[1] * 0.97, " optimum", color=C[1], va="top", fontsize=8)
-        ms = J(EXP / f"gurobi/solution_{n}_falcom_multistart_summary.json")
-        best = min(r["obj_value"] for r in ms["results"] if r.get("ok"))
-        ax.axvline(best / opt, color=C[2], lw=1.2, ls="--")
-        ax.text(best / opt, ax.get_ylim()[1] * 0.80, " annealed", color=C[2], va="top", fontsize=8)
-        ax.set_xlabel("objective / optimum"); ax.set_yticks([])
+        top = ax.get_ylim()[1]
+        ax.text(1.0, top * 0.97, " optimum", color=C[1], va="top", fontsize=8)
+        if m.get("annealed"):
+            x = m["annealed"]["best_over_optimum"]
+            ax.axvline(x, color=C[2], lw=1.2, ls="--")
+            ax.text(x, top * 0.80, " annealed", color=C[2], va="top", fontsize=8)
+        ax.set_xlabel("objective / optimum of its feasible set"); ax.set_yticks([])
         ax.set_title(f"grid_{n}", fontsize=9)
         ax.set_xlim(left=0.97)
-        chain_means = [float(np.mean(np.array(c["E1"][burn:]) + np.array(c["E2"][burn:]))) / opt for c in d["chains"]]
-        out[n] = {"optimum": opt, "seconds": d["optimum_seconds"], "min": float(rel.min()), "q05": float(np.quantile(rel, .05)),
-                  "median": float(np.median(rel)), "q95": float(np.quantile(rel, .95)), "max": float(rel.max()),
-                  "share_within_10pct": float((rel <= 1.10).mean()), "annealed_best": best / opt,
-                  "chain_means": chain_means, "acceptance": [c["acceptance"] for c in d["chains"]],
-                  "n": int(len(rel))}
     axes[0].set_ylabel("sampled plans")
+    from matplotlib.lines import Line2D
+    from matplotlib.patches import Patch
+    axes[0].legend(handles=[Patch(facecolor=C[0], alpha=0.75, label="chain in the model"),
+                            Line2D([0], [0], color=C[4], lw=0.9, label="chain in the state space")],
+                   fontsize=7, loc="center left", bbox_to_anchor=(0.03, 0.45))
     fig.tight_layout()
     fig.savefig(FIG / "fig_placement.pdf")
     plt.close(fig)
     (TEX / "placement_numbers.json").write_text(json.dumps(out, indent=1))
-    milp = {r["instance"]: r for r in J(EXP / "gurobi/results_sparse/milp_summary.json")["rows"]}
-    lines = [r"\begin{tabular}{lrrrrrrr}", r"\toprule",
-             r" & & \multicolumn{3}{c}{exact optimum} & \multicolumn{2}{c}{sampled ensemble / optimum} & annealed \\",
-             r"\cmidrule(lr){3-5}\cmidrule(lr){6-7}",
-             r"instance & sites / units & objective & time & no contiguity & median & $5$--$95\%$ & / optimum \\", r"\midrule"]
-    for n in (100, 400):
-        m, o = milp[str(n)], out[n]
-        lines.append(f"grid\\_{n} & ${m['n_l1_candidates']}$ / ${m['k_teams']}$ & ${num(m['milp']['shir']['obj'])}$ & "
-                     f"${num(m['milp']['shir']['wall_time_s'])}$\\,s & ${num(m['milp']['noshir']['obj'])}$ & "
-                     f"${o['median']:.2f}$ & ${o['q05']:.2f}$--${o['q95']:.2f}$ & ${o['annealed_best']:.3f}$ \\\\")
+
+    def seconds(o):
+        if o["seconds"] is None:
+            return "--"
+        mark = "$^{\\ast}$" if (o["solver"] or "").startswith("highs") else ""
+        return f"${num(o['seconds'])}$\\,s{mark}"
+
+    lines = [r"\begin{tabular}{llrrrrrr}", r"\toprule",
+             r" & & \multicolumn{2}{c}{exact optimum} & \multicolumn{3}{c}{sampled ensemble / optimum} & annealed \\",
+             r"\cmidrule(lr){3-4}\cmidrule(lr){5-7}",
+             r"instance & feasible set & objective & time & median & $5$--$95\%$ & best & / optimum \\", r"\midrule"]
+    for n, fs_, entry, o in rows:
+        first = fs_ == "model"
+        name = f"grid\\_{n}" if first else ""
+        if o["proven"]:
+            ann = f"${o['annealed']['best_over_optimum']:.3f}$" if o.get("annealed") else "--"
+            lines.append(f"{name} & {SET_LABEL[fs_]} & ${num(o['optimum'])}$ & {seconds(o)} & ${o['median']:.2f}$ & "
+                         f"${o['q05']:.2f}$--${o['q95']:.2f}$ & ${o['min']:.3f}$ & {ann} \\\\")
+        else:
+            lo, hi = o.get("lower_bound"), o.get("upper_bound")
+            cell = f"$[{num(lo)},\\,{num(hi)}]$" if lo and hi else "pending"
+            lines.append(f"{name} & {SET_LABEL[fs_]} & {cell} & -- & -- & -- & -- & -- \\\\")
+        if not first and n != rows[-1][0]:
+            lines.append(r"\addlinespace")
     lines += [r"\bottomrule", r"\end{tabular}"]
     write("tab_milp.tex", "\n".join(lines) + "\n")
 
@@ -604,9 +675,8 @@ def tab_ablation():
 
 
 if __name__ == "__main__":
-    tab_enum()
-    tab_stability()
-    tab_rejections()
-    tab_scal()
-    fig_placement()
-    tab_ablation()
+    import sys
+    steps = {"enum": tab_enum, "stability": tab_stability, "rejections": tab_rejections, "scal": tab_scal,
+             "placement": fig_placement, "ablation": tab_ablation}
+    for name in (sys.argv[1:] or list(steps)):          # e.g. ``make_sec7_grids.py placement``
+        steps[name]()

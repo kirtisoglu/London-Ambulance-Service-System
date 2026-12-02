@@ -1,10 +1,13 @@
-\begin{tabular}{lrrrrrrr}
+\begin{tabular}{llrrrrrr}
 \toprule
- & & \multicolumn{3}{c}{exact optimum} & \multicolumn{2}{c}{sampled ensemble / optimum} & annealed \\
-\cmidrule(lr){3-5}\cmidrule(lr){6-7}
-instance & sites / units & objective & time & no contiguity & median & $5$--$95\%$ & / optimum \\
+ & & \multicolumn{2}{c}{exact optimum} & \multicolumn{3}{c}{sampled ensemble / optimum} & annealed \\
+\cmidrule(lr){3-4}\cmidrule(lr){5-7}
+instance & feasible set & objective & time & median & $5$--$95\%$ & best & / optimum \\
 \midrule
-grid\_100 & $8$ / $5$ & $61{,}884$ & $1$\,s & $61{,}884$ & $1.43$ & $1.17$--$1.55$ & $1.009$ \\
-grid\_400 & $15$ / $10$ & $352{,}810$ & $830$\,s & $352{,}785$ & $1.47$ & $1.33$--$1.65$ & $1.075$ \\
+grid\_100 & model & $61{,}884$ & $1$\,s & $1.43$ & $1.18$--$1.55$ & $1.025$ & $1.006$ \\
+ & state space & $61{,}693$ & $12$\,s$^{\ast}$ & $1.44$ & $1.18$--$1.55$ & $1.017$ & $1.012$ \\
+\addlinespace
+grid\_400 & model & $352{,}810$ & $830$\,s & $1.47$ & $1.33$--$1.66$ & $1.168$ & $1.074$ \\
+ & state space & pending & -- & -- & -- & -- & -- \\
 \bottomrule
 \end{tabular}

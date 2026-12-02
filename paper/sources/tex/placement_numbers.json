@@ -1,50 +1,345 @@
 {
+ "formulation": {
+  "4x4": {
+   "model": {
+    "plans_enumerated": 726,
+    "level1_states_enumerated": 566,
+    "plans_of_program": 726,
+    "integer_solutions_of_program": 13505,
+    "integer_solutions_expected": 13505,
+    "optimum_of_program": 4273.0,
+    "minimum_over_enumeration": 4273.0,
+    "coincide": true
+   },
+   "state-space": {
+    "plans_enumerated": 4775,
+    "level1_states_enumerated": 3087,
+    "plans_of_program": 4775,
+    "integer_solutions_of_program": 70496,
+    "integer_solutions_expected": 70496,
+    "optimum_of_program": 4100.0,
+    "minimum_over_enumeration": 4100.0,
+    "coincide": true
+   },
+   "all_checks_pass": true
+  },
+  "3x4": {
+   "model": {
+    "plans_enumerated": 57,
+    "level1_states_enumerated": 57,
+    "plans_of_program": 57,
+    "integer_solutions_of_program": 1350,
+    "integer_solutions_expected": 1350,
+    "optimum_of_program": 3195.0,
+    "minimum_over_enumeration": 3195.0,
+    "coincide": true
+   },
+   "state-space": {
+    "plans_enumerated": 220,
+    "level1_states_enumerated": 220,
+    "plans_of_program": 220,
+    "integer_solutions_of_program": 4915,
+    "integer_solutions_expected": 4915,
+    "optimum_of_program": 3195.0,
+    "minimum_over_enumeration": 3195.0,
+    "coincide": true
+   },
+   "all_checks_pass": true
+  }
+ },
  "100": {
-  "optimum": 61884.0,
-  "seconds": 1.052885583601892,
-  "min": 1.0142201538362097,
-  "q05": 1.1744352336629824,
-  "median": 1.4323815525822505,
-  "q95": 1.5488535000969557,
-  "max": 1.7928058949001358,
-  "share_within_10pct": 0.007219201200075005,
-  "annealed_best": 1.0087744812875703,
-  "chain_means": [
-   1.4042576807841258,
-   1.4043282365480076,
-   1.4032086647649333,
-   1.4069537218062427
-  ],
-  "acceptance": [
-   0.9432471623581179,
-   0.9408470423521176,
-   0.9445472273613681,
-   0.943947197359868
-  ],
-  "n": 63996
+  "sites": 8,
+  "units": 5,
+  "model": {
+   "optimum": 61884.0,
+   "proven": true,
+   "seconds": 1.052885583601892,
+   "solver": "gurobi",
+   "source": "solution_100_median_shir.json",
+   "lower_bound": null,
+   "upper_bound": null,
+   "exact": [
+    {
+     "file": "solution_100_median_shir.json",
+     "program": "gurobi, without (9) and level-2 contiguity",
+     "objective": 61884.0,
+     "proven_optimal": true,
+     "seconds": 1.052885583601892,
+     "solver": "gurobi",
+     "feasible_for_model": true,
+     "feasible_for_state_space": true,
+     "loads": [
+      0.9185,
+      1.1245
+     ]
+    },
+    {
+     "file": "solution_100_median_highs_model_legacy.json",
+     "program": "highs, without (9) and level-2 contiguity",
+     "objective": 61884.0,
+     "proven_optimal": true,
+     "seconds": 7.9354131529998995,
+     "solver": "highs 1.16.0",
+     "feasible_for_model": true,
+     "feasible_for_state_space": true,
+     "loads": [
+      0.8775,
+      1.1245
+     ]
+    },
+    {
+     "file": "solution_100_median_highs_model_complete.json",
+     "program": "highs, complete model",
+     "objective": 61884.0,
+     "proven_optimal": true,
+     "seconds": 19.71513500300034,
+     "solver": "highs 1.16.0",
+     "feasible_for_model": true,
+     "feasible_for_state_space": true,
+     "loads": [
+      0.8775,
+      1.1245
+     ]
+    }
+   ],
+   "states": 63996,
+   "states_feasible": 63996,
+   "share_feasible_for_other_set": 1.0,
+   "acceptance": [
+    0.8773438671933597,
+    0.8771938596929847,
+    0.8742937146857342,
+    0.8743937196859843
+   ],
+   "rejected_by_rule": [
+    0.06605330266513326,
+    0.06700335016750837,
+    0.06730336516825841,
+    0.06915345767288364
+   ],
+   "load_range": [
+    0.85,
+    1.15
+   ],
+   "chain_mean_spread": 0.000860279146011536,
+   "abs": {
+    "min": 63413.0,
+    "q05": 73095.0,
+    "median": 88712.0,
+    "q95": 95799.25,
+    "max": 109789.0
+   },
+   "min": 1.0247075172904143,
+   "q05": 1.1811615280201668,
+   "median": 1.4335207808157198,
+   "q95": 1.5480455368108073,
+   "max": 1.7741096244586645,
+   "share_within_10pct": 0.005562847677979874,
+   "share_within_15pct": 0.026189136821051315,
+   "annealed": {
+    "steps": 10000,
+    "runs": 8,
+    "best": 62225.0,
+    "seconds_per_run": 25.169182083999658,
+    "all_feasible": true,
+    "runs_feasible_for_model": 8,
+    "best_over_optimum": 1.0055103096115312
+   }
+  },
+  "state-space": {
+   "optimum": 61693.0,
+   "proven": true,
+   "seconds": 12.063253358999646,
+   "solver": "highs 1.16.0",
+   "source": "solution_100_median_highs_statespace.json",
+   "lower_bound": null,
+   "upper_bound": null,
+   "exact": [
+    {
+     "file": "solution_100_median_highs_statespace.json",
+     "program": "highs, state-space program",
+     "objective": 61693.0,
+     "proven_optimal": true,
+     "seconds": 12.063253358999646,
+     "solver": "highs 1.16.0",
+     "feasible_for_model": false,
+     "feasible_for_state_space": true,
+     "loads": [
+      0.823,
+      1.22
+     ]
+    }
+   ],
+   "states": 63996,
+   "states_feasible": 63996,
+   "share_feasible_for_other_set": 0.9112757047315457,
+   "acceptance": [
+    0.9432471623581179,
+    0.9408470423521176,
+    0.9445472273613681,
+    0.943947197359868
+   ],
+   "rejected_by_rule": [
+    0.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "load_range": [
+    0.732,
+    1.281
+   ],
+   "chain_mean_spread": 0.0026689238281867545,
+   "abs": {
+    "min": 62764.0,
+    "q05": 72678.75,
+    "median": 88641.5,
+    "q95": 95849.25,
+    "max": 110946.0
+   },
+   "min": 1.0173601543124828,
+   "q05": 1.1780712560582236,
+   "median": 1.4368161703921027,
+   "q95": 1.5536487121715592,
+   "max": 1.7983563775468854,
+   "share_within_10pct": 0.006297268579286206,
+   "share_within_15pct": 0.02915807237952372,
+   "annealed": {
+    "steps": 10000,
+    "runs": 8,
+    "best": 62427.0,
+    "seconds_per_run": 15.146519999951124,
+    "all_feasible": true,
+    "runs_feasible_for_model": 4,
+    "best_over_optimum": 1.0118976220965101
+   }
+  }
  },
  "400": {
-  "optimum": 352810.0,
-  "seconds": 830.1472283750772,
-  "min": 1.1588276976276182,
-  "q05": 1.327954848218588,
-  "median": 1.468610583600238,
-  "q95": 1.6526288937388396,
-  "max": 2.1326776451914626,
-  "share_within_10pct": 0.0,
-  "annealed_best": 1.0750829058133273,
-  "chain_means": [
-   1.4763566582212428,
-   1.4781203143384722,
-   1.4759478072733703,
-   1.4766251977225717
-  ],
-  "acceptance": [
-   0.9249962498124906,
-   0.9251962598129907,
-   0.9227461373068654,
-   0.9224461223061153
-  ],
-  "n": 63996
+  "sites": 15,
+  "units": 10,
+  "model": {
+   "optimum": 352810.0,
+   "proven": true,
+   "seconds": 830.1472283750772,
+   "solver": "gurobi",
+   "source": "solution_400_median_shir.json",
+   "lower_bound": null,
+   "upper_bound": null,
+   "exact": [
+    {
+     "file": "solution_400_median_shir.json",
+     "program": "gurobi, without (9) and level-2 contiguity",
+     "objective": 352810.0,
+     "proven_optimal": true,
+     "seconds": 830.1472283750772,
+     "solver": "gurobi",
+     "feasible_for_model": true,
+     "feasible_for_state_space": true,
+     "loads": [
+      0.85,
+      1.15
+     ]
+    }
+   ],
+   "states": 63996,
+   "states_feasible": 63996,
+   "share_feasible_for_other_set": 1.0,
+   "acceptance": [
+    0.776438821941097,
+    0.7771388569428471,
+    0.7748387419370969,
+    0.7740387019350967
+   ],
+   "rejected_by_rule": [
+    0.15580779038951947,
+    0.15375768788439423,
+    0.15715785789289463,
+    0.1559577978898945
+   ],
+   "load_range": [
+    0.85,
+    1.15
+   ],
+   "chain_mean_spread": 0.0015299242292842084,
+   "abs": {
+    "min": 412005.0,
+    "q05": 469409.25,
+    "median": 520182.0,
+    "q95": 586244.5,
+    "max": 734282.0
+   },
+   "min": 1.1677815254669652,
+   "q05": 1.3304873728068933,
+   "median": 1.4743969842124656,
+   "q95": 1.6616436608939655,
+   "max": 2.0812391939004,
+   "share_within_10pct": 0.0,
+   "share_within_15pct": 0.0,
+   "annealed": {
+    "steps": 10000,
+    "runs": 8,
+    "best": 379056.0,
+    "seconds_per_run": 46.841927819999,
+    "all_feasible": true,
+    "runs_feasible_for_model": 8,
+    "best_over_optimum": 1.0743913154389049
+   }
+  },
+  "state-space": {
+   "optimum": null,
+   "proven": false,
+   "seconds": null,
+   "solver": null,
+   "source": null,
+   "lower_bound": null,
+   "upper_bound": null,
+   "exact": [],
+   "states": 63996,
+   "states_feasible": 63996,
+   "share_feasible_for_other_set": 0.5616132258266142,
+   "acceptance": [
+    0.9249962498124906,
+    0.9251962598129907,
+    0.9227461373068654,
+    0.9224461223061153
+   ],
+   "rejected_by_rule": [
+    0.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "load_range": [
+    0.72425,
+    1.314
+   ],
+   "chain_mean_spread": 0.0014719403046612042,
+   "abs": {
+    "min": 408846.0,
+    "q05": 468515.75,
+    "median": 518140.5,
+    "q95": 583064.0,
+    "max": 752430.0
+   },
+   "annealed": {
+    "steps": 10000,
+    "runs": 8,
+    "best": 379300.0,
+    "seconds_per_run": 31.229091499000788,
+    "all_feasible": true,
+    "runs_feasible_for_model": 2,
+    "best_over_optimum": null
+   },
+   "annealed_long": {
+    "steps": 200000,
+    "runs": 8,
+    "best": 367188.0,
+    "seconds_per_run": null,
+    "all_feasible": null,
+    "runs_feasible_for_model": null,
+    "best_over_optimum": null
+   }
+  }
  }
 }

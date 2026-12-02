@@ -17,6 +17,23 @@ Model summary (paper §3):
     balance      (1 - eps^l) w c^l_j  <=  sum_i d_i x^l_{ij}  <=  (1 + eps^l) w c^l_j
 - Objective: dummy 0 (paper §3 is feasibility-only; pass `--obj radius`
   to switch to demand-weighted Manhattan).
+
+Feasible sets (``--feasible-set``, defined in ``feasible_sets.py``):
+
+``model`` (default)
+    The windows of constraint (6), ``(1 -+ eps^l) w c`` at both levels, and
+    coverage ``sum c <= ceil(d/w)``. With the default ``--aggregation auto``
+    and ``--contiguity-l2 auto`` this is the program of the September runs,
+    which omits the aggregation constraint (9) and level-2 contiguity; pass
+    ``--aggregation on --contiguity-l2 shir`` for the complete model.
+
+``state-space``
+    The feasible state space Omega_C of the sampler: coverage with equality,
+    the hierarchical level-1 window of the proposition "Effective balance",
+    aggregation (9) and contiguity at both levels. Every state of the chain
+    is a feasible solution of this program, and every feasible solution is a
+    state of Omega_C (``validate_formulation.py`` checks both directions by
+    exhaustive enumeration on a small instance).
 """
 
 import argparse
@@ -29,6 +46,9 @@ from pathlib import Path
 import gurobipy as gp
 from gurobipy import GRB
 import networkx as nx
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import feasible_sets as fsets  # noqa: E402
 
 
 HERE = Path(__file__).resolve().parent
@@ -51,8 +71,11 @@ def boundary_of_component(graph: nx.Graph, component: set) -> set:
     return boundary
 
 
-def add_shir_contiguity(m, graph, F1, x1, y1, *, big_M=None):
-    """Single-commodity flow contiguity at level 1 (Shirabe / Validi 2022).
+def add_shir_contiguity(m, graph, F1, x1, y1, *, big_M=None, tag="shir", var="f"):
+    """Single-commodity flow contiguity (Shirabe / Validi 2022).
+
+    Written for level 1; level 2 calls it with ``(F2, x2, y2)`` and its own
+    ``tag`` / ``var`` so that the names of the two flow systems differ.
 
     For each candidate facility j in F1 and each undirected edge (u, v) in
     the base graph, introduce two non-negative flow variables f^j_{uv} and
@@ -71,16 +94,16 @@ def add_shir_contiguity(m, graph, F1, x1, y1, *, big_M=None):
     f = {}
     for j in F1:
         for (u, v) in edges_undirected:
-            f[j, u, v] = m.addVar(lb=0, ub=big_M, name=f"f[{j},{u},{v}]")
-            f[j, v, u] = m.addVar(lb=0, ub=big_M, name=f"f[{j},{v},{u}]")
+            f[j, u, v] = m.addVar(lb=0, ub=big_M, name=f"{var}[{j},{u},{v}]")
+            f[j, v, u] = m.addVar(lb=0, ub=big_M, name=f"{var}[{j},{v},{u}]")
     m.update()
 
     # Capacity: f^j_{uv} <= big_M * x^1_{vj}. (Flow into v allowed only
     # when v is in district j.)
     for j in F1:
         for (u, v) in edges_undirected:
-            m.addConstr(f[j, u, v] <= big_M * x1[v, j], f"shir_cap[{j},{u},{v}]")
-            m.addConstr(f[j, v, u] <= big_M * x1[u, j], f"shir_cap[{j},{v},{u}]")
+            m.addConstr(f[j, u, v] <= big_M * x1[v, j], f"{tag}_cap[{j},{u},{v}]")
+            m.addConstr(f[j, v, u] <= big_M * x1[u, j], f"{tag}_cap[{j},{v},{u}]")
 
     # Conservation: for every non-source node u, in - out = x^1_{uj}.
     # For the source j itself: out - in = sum_{u != j} x^1_{uj} = (#assigned - x_{jj}).
@@ -95,12 +118,12 @@ def add_shir_contiguity(m, graph, F1, x1, y1, *, big_M=None):
                 total_assigned = gp.quicksum(x1[i, j] for i in nodes)
                 m.addConstr(
                     out_flow - in_flow == total_assigned - x1[j, j],
-                    f"shir_src[{j}]",
+                    f"{tag}_src[{j}]",
                 )
             else:
                 m.addConstr(
                     in_flow - out_flow == x1[u, j],
-                    f"shir_cons[{j},{u}]",
+                    f"{tag}_cons[{j},{u}]",
                 )
 
 
@@ -112,7 +135,27 @@ def build_model(graph: nx.Graph, *, w: int, demand_target: int,
                 budget_l1: int = None,
                 objective: str,
                 contiguity: str = "shir",
-                threads: int = None):
+                threads: int = None,
+                feasible_set: str = "model",
+                centre=None,
+                aggregation: str = "auto",
+                contiguity_l2: str = "auto",
+                quiet: bool = False):
+    """Build the program.
+
+    ``feasible_set`` selects the balance windows and the coverage relation
+    (see the module docstring). ``centre`` is the centre omega of the
+    state-space windows (default ``w``). ``aggregation`` and
+    ``contiguity_l2`` are ``"auto"`` (on / ``"shir"`` for the state space,
+    off / ``"none"`` for the model, which reproduces the September runs),
+    or set explicitly.
+    """
+    if feasible_set not in fsets.FEASIBLE_SETS:
+        raise ValueError(f"unknown feasible set {feasible_set!r}")
+    if aggregation == "auto":
+        aggregation = "on" if feasible_set == "state-space" else "off"
+    if contiguity_l2 == "auto":
+        contiguity_l2 = "shir" if feasible_set == "state-space" else "none"
     nodes = list(graph.nodes)
     d = {i: graph.nodes[i]["demand"] for i in nodes}
     coords = {i: (graph.nodes[i]["C_X"], graph.nodes[i]["C_Y"]) for i in nodes}
@@ -133,7 +176,7 @@ def build_model(graph: nx.Graph, *, w: int, demand_target: int,
     # are independent. The hierarchy constraint links them properly.
 
     m = gp.Model("falcom_milp")
-    m.Params.LogToConsole = 1
+    m.Params.LogToConsole = 0 if quiet else 1
     if contiguity == "cut":
         m.Params.LazyConstraints = 1
     m.Params.MIPGap = 1e-6
@@ -184,7 +227,8 @@ def build_model(graph: nx.Graph, *, w: int, demand_target: int,
     # z[j1, j2] = 1  iff  L1 facility j1 is open AND its base unit j1
     # is assigned to L2 super-district j2 (linearised product).
     # Then for each open L2 super-district j2: sum_{j1} z[j1, j2] >= min_l1_per_l2.
-    if min_l1_per_l2 > 1:
+    z = None
+    if min_l1_per_l2 > 1 or aggregation == "on":
         z = m.addVars(F1, F2, vtype=GRB.BINARY, name="z")
         for j1 in F1:
             for j2 in F2:
@@ -192,12 +236,28 @@ def build_model(graph: nx.Graph, *, w: int, demand_target: int,
                 m.addConstr(z[j1, j2] <= x2[j1, j2], f"zUB_x[{j1},{j2}]")
                 m.addConstr(z[j1, j2] >= y1[j1] + x2[j1, j2] - 1,
                             f"zLB[{j1},{j2}]")
+    if min_l1_per_l2 > 1:
         for j2 in F2:
             m.addConstr(
                 gp.quicksum(z[j1, j2] for j1 in F1)
                 >= min_l1_per_l2 * y2[j2],
                 f"minL1perL2[{j2}]",
             )
+
+    # ---- aggregation (9): c^2_j = sum of the capacities of the districts
+    # whose facility lies in superdistrict j. u[j1, j2] = c^1_{j1} z[j1, j2],
+    # linearised in the standard way.
+    if aggregation == "on":
+        u = m.addVars(F1, F2, lb=0, ub=c_max_l1, vtype=GRB.INTEGER, name="u")
+        for j1 in F1:
+            for j2 in F2:
+                m.addConstr(u[j1, j2] <= c_max_l1 * z[j1, j2], f"uUB_z[{j1},{j2}]")
+                m.addConstr(u[j1, j2] <= c1[j1], f"uUB_c[{j1},{j2}]")
+                m.addConstr(u[j1, j2] >= c1[j1] - c_max_l1 * (1 - z[j1, j2]),
+                            f"uLB[{j1},{j2}]")
+        for j2 in F2:
+            m.addConstr(c2[j2] == gp.quicksum(u[j1, j2] for j1 in F1),
+                        f"aggregate[{j2}]")
 
     # ---- coverage: sum c <= ceil(d / w)
     # Paper §3 writes "sum y_j c_j <= d/w". With sum c integer, treating
@@ -207,8 +267,14 @@ def build_model(graph: nx.Graph, *, w: int, demand_target: int,
     # of teams while admitting integer-feasible (sum c) values.
     import math
     cap_ub = math.ceil(total_d / w)
-    m.addConstr(gp.quicksum(c1[j] for j in F1) <= cap_ub, "coverage1")
-    m.addConstr(gp.quicksum(c2[j] for j in F2) <= cap_ub, "coverage2")
+    if feasible_set == "state-space":
+        # The chain fixes the total capacity at ceil(d/w) in its initial
+        # state and every proposal conserves it: coverage holds with equality.
+        m.addConstr(gp.quicksum(c1[j] for j in F1) == cap_ub, "coverage1")
+        m.addConstr(gp.quicksum(c2[j] for j in F2) == cap_ub, "coverage2")
+    else:
+        m.addConstr(gp.quicksum(c1[j] for j in F1) <= cap_ub, "coverage1")
+        m.addConstr(gp.quicksum(c2[j] for j in F2) <= cap_ub, "coverage2")
 
     # ---- facility budget: sum_j y^1_j <= B (optional)
     # Caps the NUMBER of open level-1 facilities. With B < ceil(d/w) the
@@ -221,14 +287,35 @@ def build_model(graph: nx.Graph, *, w: int, demand_target: int,
         m.addConstr(gp.quicksum(y1[j] for j in F1) <= budget_l1, "budget1")
 
     # ---- balance: (1 - eps) w c <=  sum_i d_i x_{ij}  <= (1 + eps) w c
-    for j in F1:
-        lhs = gp.quicksum(d[i] * x1[i, j] for i in nodes)
-        m.addConstr(lhs >= (1 - eps_l1) * w * c1[j], f"balL1lo[{j}]")
-        m.addConstr(lhs <= (1 + eps_l1) * w * c1[j], f"balL1hi[{j}]")
-    for j in F2:
-        lhs = gp.quicksum(d[i] * x2[i, j] for i in nodes)
-        m.addConstr(lhs >= (1 - eps_l2) * w * c2[j], f"balL2lo[{j}]")
-        m.addConstr(lhs <= (1 + eps_l2) * w * c2[j], f"balL2hi[{j}]")
+    if feasible_set == "model":
+        for j in F1:
+            lhs = gp.quicksum(d[i] * x1[i, j] for i in nodes)
+            m.addConstr(lhs >= (1 - eps_l1) * w * c1[j], f"balL1lo[{j}]")
+            m.addConstr(lhs <= (1 + eps_l1) * w * c1[j], f"balL1hi[{j}]")
+        for j in F2:
+            lhs = gp.quicksum(d[i] * x2[i, j] for i in nodes)
+            m.addConstr(lhs >= (1 - eps_l2) * w * c2[j], f"balL2lo[{j}]")
+            m.addConstr(lhs <= (1 + eps_l2) * w * c2[j], f"balL2hi[{j}]")
+    else:
+        # State space: the windows of feasible_sets.window_coefficients,
+        #     a_lo c - b_lo  <=  demand  <=  a_hi c + b_hi      (c >= 1),
+        # written with b y in place of b so that a closed facility (c = y = 0)
+        # receives no demand. The coefficients are exact rationals; on the
+        # instances of the paper they are multiples of 1/2 and convert to
+        # floats without rounding.
+        prm = fsets.Params(
+            centre=fsets.frac(w if centre is None else centre), k=cap_ub,
+            eps1=fsets.frac(eps_l1), eps2=fsets.frac(eps_l2),
+            c1_min=c_min_l1, c1_max=c_max_l1, c2_min=c_min_l2, c2_max=c_max_l2,
+            kappa=min_l1_per_l2)
+        for level, F, x, c, y in ((1, F1, x1, c1, y1), (2, F2, x2, c2, y2)):
+            a_lo, b_lo, a_hi, b_hi = (float(v) for v in
+                                      fsets.window_coefficients(prm, level, "state-space"))
+            for j in F:
+                lhs = gp.quicksum(d[i] * x[i, j] for i in nodes)
+                m.addConstr(lhs >= a_lo * c[j] - b_lo * y[j], f"balL{level}lo[{j}]")
+                m.addConstr(lhs <= a_hi * c[j] + b_hi * y[j], f"balL{level}hi[{j}]")
+        m._params_exact = prm
 
     # ---- objective ----------------------------------------------------
     if objective == "feasibility":
@@ -315,6 +402,22 @@ def build_model(graph: nx.Graph, *, w: int, demand_target: int,
     else:
         raise ValueError(f"unknown contiguity={contiguity}")
 
+    # ---- contiguity at level 2 ---------------------------------------------
+    # The hierarchy constraint makes a superdistrict a union of districts; it
+    # is connected in the supergraph exactly when its units are connected in
+    # the base graph, which the same flow system states with (F2, x2, y2).
+    if contiguity_l2 == "shir":
+        print(f"  Adding SHIR contiguity at level 2 (|F^2| x |E| x 2 = "
+              f"{len(F2) * graph.number_of_edges() * 2:,} flow vars)")
+        add_shir_contiguity(m, graph, F2, x2, y2, tag="shir2", var="f2")
+    elif contiguity_l2 != "none":
+        raise ValueError(f"unknown contiguity_l2={contiguity_l2}")
+
+    m._feasible_set = feasible_set
+    m._aggregation = aggregation
+    m._contiguity_l2 = contiguity_l2
+    m._coverage = "==" if feasible_set == "state-space" else "<="
+    m._z = z
     m._x1 = x1
     m._x2 = x2
     m._y1 = y1
@@ -443,6 +546,24 @@ def main():
     ap.add_argument("--threads", type=int, default=None,
                     help="Gurobi thread count. Set 1 for bit-reproducible "
                          "runs (default: Gurobi auto / all cores).")
+    ap.add_argument("--feasible-set", choices=list(fsets.FEASIBLE_SETS), default="model",
+                    help="model = windows of constraint (6) and coverage <=; "
+                         "state-space = the sampler's Omega_C (coverage =, "
+                         "hierarchical level-1 window, aggregation, contiguity "
+                         "at both levels).")
+    ap.add_argument("--centre", type=float, default=None,
+                    help="Centre omega of the state-space windows (default: w).")
+    ap.add_argument("--aggregation", choices=["auto", "on", "off"], default="auto",
+                    help="Constraint (9), c2 = sum of the members' capacities. "
+                         "auto = on for state-space, off for model.")
+    ap.add_argument("--contiguity-l2", choices=["auto", "shir", "none"], default="auto",
+                    help="Contiguity of the superdistricts. auto = shir for "
+                         "state-space, none for model.")
+    ap.add_argument("--tag", type=str, default=None,
+                    help="Suffix of the output file: solution_<inst>_<obj>_<tag>.json.")
+    ap.add_argument("--export", type=str, default=None,
+                    help="Write the model to this path (.mps, .mps.bz2 or .lp) "
+                         "and exit without solving.")
     args = ap.parse_args()
 
     inst_dir = HERE / "data"
@@ -473,8 +594,19 @@ def main():
         objective=args.obj,
         contiguity=args.contiguity,
         threads=args.threads,
+        feasible_set=args.feasible_set,
+        centre=args.centre,
+        aggregation=args.aggregation,
+        contiguity_l2=args.contiguity_l2,
     )
+    print(f"  feasible set: {m._feasible_set} (coverage {m._coverage} ceil(d/w), "
+          f"aggregation {m._aggregation}, level-2 contiguity {m._contiguity_l2})")
     m.Params.TimeLimit = args.time_limit
+    if args.export:
+        m.update()
+        m.write(args.export)
+        print(f"Wrote {args.export} ({m.NumVars:,} variables, {m.NumConstrs:,} constraints)")
+        return
 
     # ---- MIP warm-start from a FalCom (or other) solution JSON --------
     if args.warm_start:
@@ -532,6 +664,15 @@ def main():
             "median_l2_cost": (float(m._median_l2.getValue())
                                if hasattr(m, "_median_l2") else None),
             "mip_gap": float(m.MIPGap),
+            "best_bound": float(m.ObjBound),
+            "status": int(m.Status),
+            "proven_optimal": bool(m.Status == GRB.OPTIMAL),
+            "solver": "gurobi %d.%d.%d" % gp.gurobi.version(),
+            "feasible_set": m._feasible_set,
+            "coverage": m._coverage,
+            "aggregation": m._aggregation,
+            "contiguity_l2": m._contiguity_l2,
+            "centre": float(args.centre if args.centre is not None else meta["demand_target_w"]),
             "wall_time_s": dt,
             "lazy_cuts_added": m._lazy_cuts_added,
             "params": {
@@ -562,7 +703,8 @@ def main():
                 for i in m._nodes
             },
         }
-        out_path = inst_dir.parent / f"solution_{args.instance}_{args.obj}.json"
+        suffix = f"_{args.tag}" if args.tag else ""
+        out_path = inst_dir.parent / f"solution_{args.instance}_{args.obj}{suffix}.json"
         with open(out_path, "w") as f:
             json.dump(out, f, indent=2)
         print(f"Wrote {out_path}")
