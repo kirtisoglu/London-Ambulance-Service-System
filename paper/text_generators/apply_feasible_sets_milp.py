@@ -314,7 +314,8 @@ def section() -> str:
         for n in ("100", "400"):
             if n in longs:
                 x = longs[n]["ratio"][0]
-                parts.append(("the optimum itself" if abs(x - 1) < 1e-12 else f"${above(x, 1)}\\%$ above the optimum")
+                tail = "" if parts and "above the optimum" in parts[0] else " above the optimum"
+                parts.append(("the optimum itself" if abs(x - 1) < 1e-12 else f"${above(x, 1)}\\%${tail}")
                              + f" on grid\\_{n}")
         long_txt = (f" With $T = 200{{,}}000$, up to ${math.ceil(minutes)}$ minutes a run, the best of eight runs is "
                     + " and ".join(parts) + ".")
@@ -330,9 +331,13 @@ def section() -> str:
         verdict = (
             f" The annealer thus closes the distance to the optimum almost entirely on grid\\_100 and most of it on "
             f"grid\\_400, from ${above(r1(m['400'], 'median'))}\\%$ for the median sampled plan to "
-            f"${above(min(a400, l400))}\\%$. A budget twenty times larger changes its best state by "
-            f"${abs(100 * (l100 - a100)):.1f}$ points on grid\\_100 and ${abs(100 * (l400 - a400)):.1f}$ on grid\\_400, "
-            "so the remaining distance is not a matter of run length; whether it is a limit of this annealing "
+            f"${above(min(a400, l400))}\\%$. A budget twenty times larger "
+            + ("does not improve its best state on grid\\_100" if l100 >= a100 else
+               f"improves its best state by ${100 * (a100 - l100):.1f}$ points on grid\\_100")
+            + " and "
+            + ("does not improve it on grid\\_400" if l400 >= a400 else
+               f"improves it by ${100 * (a400 - l400):.1f}$ points on grid\\_400")
+            + ", so the remaining distance is not a matter of run length; whether it is a limit of this annealing "
             "schedule or of the moves, the experiment does not decide.")
     annealer = (
         "\\paragraph{The proposal as an annealer.}\n"

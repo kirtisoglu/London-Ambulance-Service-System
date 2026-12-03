@@ -48,6 +48,30 @@
    "all_checks_pass": true,
    "window_code_agrees_with_paper_formulas": true
   },
+  "3x6": {
+   "model": {
+    "plans_enumerated": 1857,
+    "level1_states_enumerated": 1367,
+    "plans_of_program": 1857,
+    "integer_solutions_of_program": 47658,
+    "integer_solutions_expected": 47658,
+    "optimum_of_program": 3901.0,
+    "minimum_over_enumeration": 3901.0,
+    "coincide": true
+   },
+   "state-space": {
+    "plans_enumerated": 6498,
+    "level1_states_enumerated": 4999,
+    "plans_of_program": 6498,
+    "integer_solutions_of_program": 169852,
+    "integer_solutions_expected": 169852,
+    "optimum_of_program": 3901.0,
+    "minimum_over_enumeration": 3901.0,
+    "coincide": true
+   },
+   "all_checks_pass": true,
+   "window_code_agrees_with_paper_formulas": true
+  },
   "3x4-slack": {
    "model": {
     "plans_enumerated": 22,
@@ -317,17 +341,17 @@
    },
    "annealed_long": {
     "steps": 200000,
-    "runs": 4,
+    "runs": 8,
     "best": 62285.0,
-    "median": 62547.0,
-    "seconds_per_run": 644.0488648469995,
+    "median": 62544.0,
+    "seconds_per_run": 608.8903805190002,
     "seconds_range": [
-     608.8903805190002,
+     446.959340531,
      647.8364908320004
     ],
     "max_fallback_share": 0.0,
     "all_feasible": true,
-    "runs_feasible_for_model": 4,
+    "runs_feasible_for_model": 8,
     "states_stored": true,
     "ratio": [
      1.0064798655549092,

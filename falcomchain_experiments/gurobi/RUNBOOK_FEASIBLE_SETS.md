@@ -149,7 +149,7 @@ rows are
 
 ```
 instance  set                      optimum  compared  5/50/95% of optimum    min  annealed    long runs
-grid_100  model                     61,884     91.1%  1.186/1.437/1.551  1.014    1.0055  ...
+grid_100  model                     61,884     91.1%  1.186/1.437/1.551  1.014    1.0055  1.0065    8
 grid_100    +rule                             100.0%  1.181/1.434/1.548  1.025
 grid_100  state-space               61,693    100.0%  1.178/1.437/1.554  1.017    1.0119
 grid_400  model                    352,810     56.2%  1.333/1.474/1.660  1.166    1.0744  1.0681    8
