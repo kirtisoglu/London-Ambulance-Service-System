@@ -29,7 +29,9 @@ Every exact solution and every annealed state is re-checked here with
 exact arithmetic. The optimum of a set is taken from a *proven* solve whose
 solution the checker accepts for that set; a solve of a relaxation counts when
 its solution is feasible for the set (the September runs are of this kind).
-Two proven solves of one set must agree, or the script stops. When no proven
+Two proven solves of one set must agree, or the script stops. The value and
+the solve time are quoted from the solve of the complete program when there is
+one, and from a relaxation only when there is not. When no proven
 solve exists, the set gets a bracket: the best bound of an unfinished solve
 and the best plan known to be feasible for it.
 
@@ -61,6 +63,8 @@ EXACT = {
     "state-space": [("statespace", "gurobi, state-space program"),
                     ("highs_statespace", "highs, state-space program")],
 }
+# programs that omit constraint (9) and level-2 contiguity: relaxations of the model
+RELAXATIONS = {"shir", "highs_model_legacy"}
 
 
 def load(path):
@@ -82,7 +86,7 @@ def exact_rows(inst, n, feasible_set):
         value = float(sum(fs.objective(inst, plan)))
         proven = bool(sol.get("proven_optimal", sol.get("mip_gap", 1.0) <= 1e-6))
         rows.append({
-            "file": f"solution_{n}_median_{tag}.json", "program": label,
+            "file": f"solution_{n}_median_{tag}.json", "program": label, "relaxation": tag in RELAXATIONS,
             "objective": value, "objective_reported": float(sol["obj_value"]),
             "best_bound": float(sol.get("best_bound", sol["obj_value"] if proven else float("nan"))),
             "proven_optimal": proven, "seconds": float(sol.get("wall_time_s", float("nan"))),
@@ -171,7 +175,8 @@ def main() -> int:
             proven = [r for r in rows if r["proven_optimal"] and r[key]]
             row = {"exact": rows}
             if proven:
-                best = min(proven, key=lambda r: (r["solver"].startswith("highs"), r["objective"]))
+                # quoted solve: Gurobi before HiGHS, the complete program before a relaxation of it
+                best = min(proven, key=lambda r: (r["solver"].startswith("highs"), r["relaxation"], r["objective"]))
                 values = {round(r["objective"], 6) for r in proven}
                 if len(values) != 1:
                     raise SystemExit(f"grid_{n} / {feasible_set}: proven solves disagree: "
@@ -236,7 +241,8 @@ def main() -> int:
                       f"{(f'{a['best'] / ref:.4f}' if a and first else ''):>9s} "
                       f"{(f'{al['best'] / ref:.4f}' if al and first else ''):>7s} "
                       f"{(str(al['runs']) if al and first else ''):>4s}")
-    print("(ratios of a bracketed optimum are taken against its upper end)")
+    if any(row["optimum"] is None for n in ("100", "400") for row in summary[n]["sets"].values()):
+        print("(ratios of a bracketed optimum are taken against its upper end)")
     return 0
 
 

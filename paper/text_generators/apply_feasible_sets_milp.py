@@ -56,6 +56,11 @@ def exact(o, label):
     return next((e for e in o["exact"] if e["program"] == label and e["proven_optimal"]), None)
 
 
+def opened(sol, key):
+    """The open facilities of a stored solution at one level (``c1`` or ``c2``), with their capacities."""
+    return sorted((int(j), int(c)) for j, c in sol[key].items() if int(c) > 0)
+
+
 def section() -> str:
     P = json.loads((TEX / "placement_numbers.json").read_text())
     R = json.loads((RES / "reachable_vs_feasible_sets_4x4.json").read_text())
@@ -177,14 +182,19 @@ def section() -> str:
         f"${rule['400']['ratio']['q95']:.2f}$.")
 
     # ------------------------------------------------------------ exact solutions
+    def solver_name(o):
+        return "HiGHS" if (o["solver"] or "").startswith("highs") else "Gurobi"
+
     legacy = {n: exact(m[n], "gurobi, without (9) and level-2 contiguity") for n in m}
     complete = {n: exact(m[n], "gurobi, complete model") for n in m}
     highs_complete = {n: exact(m[n], "highs, complete model") for n in m}
     noshir = {n: milp[n]["milp"]["noshir"]["obj"] for n in m}
     drop = 1 - noshir["400"] / m["400"]["optimum"]
     if all(complete.values()):
+        both = all(s[n]["proven"] and solver_name(s[n]) == "Gurobi" for n in s)
         model_text = (
-            "Both programs are solved with Gurobi~13.0 on four threads to a proven optimum (gap $10^{-6}$), with the "
+            ("Both programs are" if both else "The model is")
+            + " solved with Gurobi~13.0 on four threads to a proven optimum (gap $10^{-6}$), with the "
             "flow-based contiguity constraints of Appendix~\\ref{app:shir} at both levels. The model takes "
             f"${num(complete['100']['seconds'])}$ seconds on grid\\_100 and ${num(complete['400']['seconds'])}$ on "
             "grid\\_400, with $15$ candidate sites for $10$ units")
@@ -215,17 +225,23 @@ def section() -> str:
         f"${100 * drop:.3f}\\%$ lower on grid\\_400, where it splits one district in two: a median objective favours "
         "contiguous districts but does not guarantee them.")
 
-    def solver_name(o):
-        return "HiGHS" if (o["solver"] or "").startswith("highs") else "Gurobi"
-
     proven = [n for n in s if s[n]["proven"]]
-    space_text = (" The state-space program carries the flow system at both levels and "
-                  "constraint~\\eqref{cons:aggregate}.")
-    for n in proven:
-        by = solver_name(s[n])
-        how = "proven with HiGHS" if by == "HiGHS" else f"${num(s[n]['seconds'])}$ seconds"
-        space_text += (f" Its optimum on grid\\_{n} is ${num(s[n]['optimum'])}$ ({how}), "
-                       f"${100 * (1 - s[n]['optimum'] / m[n]['optimum']):.1f}\\%$ below that of the model.")
+    below = {n: f"${100 * (1 - s[n]['optimum'] / m[n]['optimum']):.1f}\\%$" for n in proven}
+    if all(complete.values()) and all(s[n]["proven"] and solver_name(s[n]) == "Gurobi" for n in s):
+        # the first sentence of the paragraph already says what both programs carry
+        space_text = (
+            f" The optimum of the state-space program is ${num(s['100']['optimum'])}$ on grid\\_100 "
+            f"(${num(s['100']['seconds'])}$ seconds), {below['100']} below that of the model, and "
+            f"${num(s['400']['optimum'])}$ on grid\\_400 (${num(s['400']['seconds'])}$ seconds), "
+            f"{below['400']} below it.")
+    else:
+        space_text = (" The state-space program carries the flow system at both levels and "
+                      "constraint~\\eqref{cons:aggregate}.")
+        for n in proven:
+            by = solver_name(s[n])
+            how = "proven with HiGHS" if by == "HiGHS" else f"${num(s[n]['seconds'])}$ seconds"
+            space_text += (f" Its optimum on grid\\_{n} is ${num(s[n]['optimum'])}$ ({how}), "
+                           f"{below[n]} below that of the model.")
     for n in s:
         if not s[n]["proven"]:
             lb, ub = s[n]["lower_bound"], s[n]["upper_bound"]
@@ -236,7 +252,37 @@ def section() -> str:
                 f"the program. The optimum is therefore at most ${100 * (1 - lb / ub):.1f}\\%$ below that of the "
                 "model, and the entries of that row of Table~\\ref{tab:milp} are the intervals that the bracket "
                 "implies.")
-    exact_par = "\\paragraph{Exact solutions.}\n" + model_text + space_text
+    # what the optimal plans of the two programs have in common
+    g = REPO / "falcomchain_experiments/gurobi"
+    alike = ""
+    if len(proven) == 2:
+        quoted = {n: {k: next(e for e in o[n]["exact"] if e["file"] == o[n]["source"])
+                      for k, o in (("model", m), ("space", s))} for n in m}
+        plans = {n: {k: json.loads((g / quoted[n][k]["file"]).read_text()) for k in quoted[n]} for n in m}
+        same = all(opened(plans[n]["model"], key) == opened(plans[n]["space"], key)
+                   for n in m for key in ("c1", "c2"))
+        outside = all(not quoted[n]["space"]["feasible_for_model"] for n in m)
+        if same and outside:
+            lo_s, hi_s = quoted["400"]["space"]["loads"]
+            lo_m, hi_m = quoted["400"]["model"]["loads"]
+            alike = (
+                " On both grids the optimal plans returned for the two programs open the same facilities with the "
+                "same capacities at both levels and differ in the district boundaries: the plan of the state-space "
+                f"program is infeasible for the model, with district loads between ${lo_s:.2f}$ and ${hi_s:.2f}$ of "
+                f"their capacity on grid\\_400, where those of the model's plan lie between ${lo_m:.2f}$ and "
+                f"${hi_m:.2f}$.")
+    # a second solver (summarize_feasible_sets.py stops when two proven solves of one set disagree)
+    second_solver = ""
+    if all(complete.values()):
+        highs_space = {n: exact(s[n], "highs, state-space program") for n in s}
+        agreed = [n for n in m if highs_complete[n] and highs_space[n]]
+        for n in agreed:
+            assert highs_complete[n]["objective"] == m[n]["optimum"]
+            assert highs_space[n]["objective"] == s[n]["optimum"]
+        if agreed:
+            where = " and ".join(f"grid\\_{n}" for n in agreed)
+            second_solver = f" On {where} a second solver, HiGHS, proves the same optimum for both programs."
+    exact_par = "\\paragraph{Exact solutions.}\n" + model_text + space_text + alike + second_solver
 
     star = any(solver_name(s[n]) == "HiGHS" for n in proven)
     dagger = any(not s[n]["proven"] for n in s)
@@ -254,14 +300,15 @@ def section() -> str:
         + (" $^{\\dagger}$Bracket of an optimum that is not yet proven; the ratios of that row are the intervals it "
            "implies." if dagger else "")
         + "}\n\\label{tab:milp}\n\\end{table}")
-    outline = ("on both grids" if len(proven) == 2 else f"on grid\\_{proven[0]}, where that optimum is proven"
+    outline = ("" if len(proven) == 2 else f", on grid\\_{proven[0]}, where that optimum is proven"
                ) if proven else None
     figure = (
         "\\begin{figure}[!htbp]\n\\centering\n\\includegraphics[width=0.9\\linewidth]{figures/sec7/fig_placement.pdf}\n"
         "\\caption{Objective~\\eqref{eq:milp-median} of the sampled plans relative to the exact optimum of the feasible "
         "set they are compared in, four chains pooled. Filled: the states that are feasible for the model, relative "
         "to the optimum of the model."
-        + (f" Outline: all states, relative to the optimum over the state space, {outline}." if outline else "")
+        + (f" Outline: all states, relative to the optimum over the state space{outline}." if outline is not None
+           else "")
         + " The solid line is the optimum and the dashed line the best annealed state in the model.}\n"
         "\\label{fig:placement}\n\\end{figure}")
 
@@ -273,6 +320,12 @@ def section() -> str:
         agree = (f" The two comparisons give the same picture: {where} the median and the ends of the $5$--$95\\%$ "
                  "range, each relative to the optimum of its own feasible set, differ by at most "
                  f"${math.ceil(100 * diff - 1e-9) / 100:.2f}$ between the model and the state space.")
+    t400 = [(complete["400"] or legacy["400"])["seconds"]]
+    if s["400"]["proven"] and solver_name(s["400"]) == "Gurobi":
+        t400.append(s["400"]["seconds"])
+    minutes = sorted({round(t / 60) for t in t400})
+    solve_time = (f"${minutes[0]}$ minutes" if len(minutes) == 1 else
+                  f"between ${minutes[0]}$ and ${minutes[-1]}$ minutes, depending on the program")
     w10 = m["100"]["share_within_10pct"]
     spread = max(max(m[n]["chain_mean_spread"], s[n]["chain_mean_spread"]) for n in m)
     placement = (
@@ -288,7 +341,7 @@ def section() -> str:
         f"placement does not depend on the chain.{agree} For a planner the ensemble therefore answers a different "
         "question from the solver. It shows how much access cost a balanced, contiguous plan gives up when it is not "
         "chosen for access cost, which Section~\\ref{sec:exp-emergency} uses on London, and it takes seconds per "
-        "thousand plans where a proven optimum on $400$ units takes a quarter of an hour.")
+        f"thousand plans where a proven optimum on $400$ units takes {solve_time}.")
 
     # ------------------------------------------------------------------- annealer
     am = {n: m[n]["annealed"] for n in m}
@@ -385,16 +438,13 @@ def section() -> str:
 def annealed_matches_optimum() -> bool:
     """Do the best annealed plans in the model have the capacity mix and the level-2 facilities of the optimum?"""
     g = REPO / "falcomchain_experiments/gurobi"
+    P = json.loads((TEX / "placement_numbers.json").read_text())
     for n in ("100", "400"):
-        opt = json.loads((g / f"solution_{n}_median_shir.json").read_text())
+        opt = json.loads((g / P[n]["model"]["source"]).read_text())
         ann = json.loads((g / f"solution_{n}_falcom_model_multistart_best_final.json").read_text())
-
-        def caps(sol, key):
-            return sorted((int(j), int(c)) for j, c in sol[key].items() if int(c) > 0)
-
-        if sorted(c for _, c in caps(opt, "c1")) != sorted(c for _, c in caps(ann, "c1")):
+        if sorted(c for _, c in opened(opt, "c1")) != sorted(c for _, c in opened(ann, "c1")):
             return False
-        if caps(opt, "c2") != caps(ann, "c2"):
+        if opened(opt, "c2") != opened(ann, "c2"):
             return False
     return True
 
@@ -437,6 +487,17 @@ def milp(p) -> None:
             f"    mixed-integer program, it comes within ${a100}\\%$ and ${a400}\\%$ of the proven optima. \n")
     if found[0] != want:
         p.text = p.text.replace(found[0], want)
+        p.changed += 1
+
+    # the introduction: what a proven optimum of the model costs on the larger grid
+    solve = (exact(P0["400"]["model"], "gurobi, complete model")
+             or exact(P0["400"]["model"], "gurobi, without (9) and level-2 contiguity"))
+    pattern = re.compile(r"a proven optimum takes (.*?) on a grid of \$400\$ units with \$15\$ candidate")
+    found = pattern.findall(p.text)
+    assert len(found) == 1, found
+    want = f"${round(solve['seconds'] / 60)}$ minutes"
+    if found[0] != want:
+        p.text = p.text.replace(f"a proven optimum takes {found[0]} on a grid of", f"a proven optimum takes {want} on a grid of")
         p.changed += 1
 
     # appendix: which flow systems the solves carry

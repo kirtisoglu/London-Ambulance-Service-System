@@ -5,4 +5,3 @@ grid_100  state-space               61,693    100.0%  1.178/1.437/1.554  1.017  
 grid_400  model                    352,810     56.2%  1.333/1.474/1.660  1.166    1.0744  1.0681    8
 grid_400    +rule                             100.0%  1.330/1.474/1.662  1.168                       
 grid_400  state-space              349,813    100.0%  1.339/1.481/1.667  1.169    1.0843  1.0497    8
-(ratios of a bracketed optimum are taken against its upper end)

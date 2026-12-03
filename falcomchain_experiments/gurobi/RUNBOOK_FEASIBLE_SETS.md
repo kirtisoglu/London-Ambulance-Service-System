@@ -1,11 +1,27 @@
 # Runbook: the exact comparison on one feasible set (paper Section 5.5, "The Ensemble Relative to an Exact Optimum")
 
+> **Status: done.** Run on 3 December 2026 with Gurobi 13.0.2 (Apple M3 Pro,
+> four threads, gap 1e-6). All four solves are proven optimal and pass
+> `check_solution.py`:
+>
+> | program | `grid_100` | `grid_400` |
+> |---|---|---|
+> | state space | 61,693 (2 s) | **349,813** (376 s) |
+> | complete model | 61,884 (2 s) | 352,810 (2,322 s) |
+>
+> The files are in this folder (`solution_<N>_median_{statespace,model}.json`,
+> `log_<N>_{statespace,model}.txt`, `log_summary_feasible_sets.txt`), and the
+> table, the figure and the text of the section have been regenerated from
+> them. The rest of this file is the record of how the solves were produced.
+> Its "expected" values and the table of step 4 were written before the run,
+> when the optimum of the state-space program on `grid_400` was bracketed
+> between 343,555 and 352,810 and not yet proven.
+
 This runbook is for a machine with a full Gurobi licence. It solves two
 programs on `grid_100` and `grid_400` and hands the results back. Everything
-else in that section (the chains, the annealing runs, the checks) has already
-been run and is committed. The one number the paper is waiting for is the
-optimum of the state-space program on `grid_400`, which is bracketed but not
-proven.
+else in that section (the chains, the annealing runs, the checks) had already
+been run and committed. The one number the paper was waiting for was the
+optimum of the state-space program on `grid_400`.
 
 Run everything from `falcomchain_experiments/gurobi/`. Budget: step 2 is the
 long one, an estimated 15 minutes to 2 hours of Gurobi time on `grid_400`.
@@ -249,9 +265,10 @@ finish; it is there for its lower bound.
   table is therefore ≥ 1. A value below 1 means a plan and an optimum from
   different feasible sets were compared: report it.
 - the optimal plan of the state space may have districts outside the model's
-  window (on `grid_100`: loads 0.823 to 1.220); `check_solution.py` then
-  prints `INFEASIBLE` for `model` and `feasible` for `state-space`, which is
-  expected.
+  window (on `grid_100`: loads 0.823 to 1.220 in the plan HiGHS returns and
+  0.823 to 1.278 in Gurobi's, two optimal plans of equal value; on
+  `grid_400`: 0.728 to 1.308); `check_solution.py` then prints `INFEASIBLE`
+  for `model` and `feasible` for `state-space`, which is expected.
 
 ## Agent prompt (paste to the local agent)
 

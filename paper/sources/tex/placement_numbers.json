@@ -175,9 +175,9 @@
   "model": {
    "optimum": 61884.0,
    "proven": true,
-   "seconds": 1.052885583601892,
-   "solver": "gurobi",
-   "source": "solution_100_median_shir.json",
+   "seconds": 1.7833256248850375,
+   "solver": "gurobi 13.0.2",
+   "source": "solution_100_median_model.json",
    "proven_solves": [
     "solution_100_median_shir.json",
     "solution_100_median_model.json",
@@ -496,9 +496,9 @@
   "model": {
    "optimum": 352810.0,
    "proven": true,
-   "seconds": 830.1472283750772,
-   "solver": "gurobi",
-   "source": "solution_400_median_shir.json",
+   "seconds": 2321.673263959121,
+   "solver": "gurobi 13.0.2",
+   "source": "solution_400_median_model.json",
    "proven_solves": [
     "solution_400_median_shir.json",
     "solution_400_median_model.json"

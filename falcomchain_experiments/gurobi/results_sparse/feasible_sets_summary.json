@@ -8,6 +8,7 @@
      {
       "file": "solution_100_median_shir.json",
       "program": "gurobi, without (9) and level-2 contiguity",
+      "relaxation": true,
       "objective": 61884.0,
       "objective_reported": 61884.0,
       "best_bound": 61884.0,
@@ -24,6 +25,7 @@
      {
       "file": "solution_100_median_model.json",
       "program": "gurobi, complete model",
+      "relaxation": false,
       "objective": 61884.0,
       "objective_reported": 61884.0,
       "best_bound": 61884.0,
@@ -40,6 +42,7 @@
      {
       "file": "solution_100_median_highs_model_legacy.json",
       "program": "highs, without (9) and level-2 contiguity",
+      "relaxation": true,
       "objective": 61884.0,
       "objective_reported": 61883.99999999998,
       "best_bound": 61883.99999999998,
@@ -56,6 +59,7 @@
      {
       "file": "solution_100_median_highs_model_complete.json",
       "program": "highs, complete model",
+      "relaxation": false,
       "objective": 61884.0,
       "objective_reported": 61884.0,
       "best_bound": 61884.0,
@@ -71,9 +75,9 @@
      }
     ],
     "optimum": 61884.0,
-    "optimum_source": "solution_100_median_shir.json",
-    "optimum_seconds": 1.052885583601892,
-    "optimum_solver": "gurobi",
+    "optimum_source": "solution_100_median_model.json",
+    "optimum_seconds": 1.7833256248850375,
+    "optimum_solver": "gurobi 13.0.2",
     "proven_solves": [
      "solution_100_median_shir.json",
      "solution_100_median_model.json",
@@ -224,6 +228,7 @@
      {
       "file": "solution_100_median_statespace.json",
       "program": "gurobi, state-space program",
+      "relaxation": false,
       "objective": 61693.0,
       "objective_reported": 61693.0,
       "best_bound": 61693.0,
@@ -240,6 +245,7 @@
      {
       "file": "solution_100_median_highs_statespace.json",
       "program": "highs, state-space program",
+      "relaxation": false,
       "objective": 61693.0,
       "objective_reported": 61693.0,
       "best_bound": 61693.0,
@@ -344,6 +350,7 @@
      {
       "file": "solution_400_median_shir.json",
       "program": "gurobi, without (9) and level-2 contiguity",
+      "relaxation": true,
       "objective": 352810.0,
       "objective_reported": 352810.0,
       "best_bound": 352810.0,
@@ -360,6 +367,7 @@
      {
       "file": "solution_400_median_model.json",
       "program": "gurobi, complete model",
+      "relaxation": false,
       "objective": 352810.0,
       "objective_reported": 352810.0,
       "best_bound": 352810.0,
@@ -375,9 +383,9 @@
      }
     ],
     "optimum": 352810.0,
-    "optimum_source": "solution_400_median_shir.json",
-    "optimum_seconds": 830.1472283750772,
-    "optimum_solver": "gurobi",
+    "optimum_source": "solution_400_median_model.json",
+    "optimum_seconds": 2321.673263959121,
+    "optimum_solver": "gurobi 13.0.2",
     "proven_solves": [
      "solution_400_median_shir.json",
      "solution_400_median_model.json"
@@ -526,6 +534,7 @@
      {
       "file": "solution_400_median_statespace.json",
       "program": "gurobi, state-space program",
+      "relaxation": false,
       "objective": 349813.0,
       "objective_reported": 349813.0,
       "best_bound": 349813.0,
@@ -542,6 +551,7 @@
      {
       "file": "solution_400_median_highs_statespace.json",
       "program": "highs, state-space program",
+      "relaxation": false,
       "objective": 352810.0,
       "objective_reported": 352810.0,
       "best_bound": 343555.0,
