@@ -1,0 +1,89 @@
+=== Solving §3 MILP for grid_100.json (obj=median, eps_l1=0.15, eps_l2=0.15, c_l1 in [1, 2], c_l2 in [2, 5], contiguity=shir) ===
+  |V|=100, |E|=180, |F^1|=8, |F^2|=8, total demand=9,897
+Set parameter Username
+Set parameter LicenseID to value 2761897
+Academic license - for non-commercial use only - expires 2027-01-07
+Set parameter LogToConsole to value 1
+Set parameter MIPGap to value 1e-06
+Set parameter Seed to value 0
+Set parameter Threads to value 4
+  Adding SHIR contiguity (|F^1| x |E| x 2 = 2,880 flow vars)
+  Adding SHIR contiguity at level 2 (|F^2| x |E| x 2 = 2,880 flow vars)
+  feasible set: model (coverage <= ceil(d/w), aggregation on, level-2 contiguity shir)
+Set parameter TimeLimit to value 3600
+Gurobi Optimizer version 13.0.2 build v13.0.2rc1 (mac64[arm] - Darwin 27.2.0 26B123)
+
+CPU model: Apple M3 Pro
+Thread count: 11 physical cores, 11 logical processors, using up to 4 threads
+
+Non-default parameters:
+TimeLimit  3600
+MIPGap  1e-06
+Threads  4
+
+Optimize a model with 14442 rows, 7520 columns and 51264 nonzeros (Min)
+Model fingerprint: 0xfb8d424a
+Model has 1584 linear objective coefficients
+Variable types: 5760 continuous, 1760 integer (1680 binary)
+Coefficient statistics:
+  Matrix range     [1e+00, 2e+03]
+  Objective range  [8e+01, 2e+03]
+  Bounds range     [1e+00, 1e+02]
+  RHS range        [1e+00, 5e+00]
+
+Presolve removed 80 rows and 16 columns
+Presolve time: 0.04s
+Presolved: 14362 rows, 7504 columns, 51616 nonzeros
+Variable types: 5760 continuous, 1744 integer (1664 binary)
+
+Root relaxation: objective 5.019787e+04, 2172 iterations, 0.06 seconds (0.15 work units)
+
+    Nodes    |    Current Node    |     Objective Bounds      |     Work
+ Expl Unexpl |  Obj  Depth IntInf | Incumbent    BestBd   Gap | It/Node Time
+
+     0     0 50197.8683    0  428          - 50197.8683      -     -    0s
+H    0     0                    70909.000000 55085.1908  22.3%     -    0s
+H    0     0                    70908.000000 55085.1908  22.3%     -    0s
+     0     0 55085.1908    0  503 70908.0000 55085.1908  22.3%     -    0s
+     0     0 57731.3789    0  546 70908.0000 57731.3789  18.6%     -    0s
+     0     0 57949.2629    0  551 70908.0000 57949.2629  18.3%     -    0s
+     0     0 57986.6889    0  550 70908.0000 57986.6889  18.2%     -    0s
+     0     0 57990.3216    0  542 70908.0000 57990.3216  18.2%     -    0s
+     0     0 57990.4320    0  544 70908.0000 57990.4320  18.2%     -    0s
+H    0     0                    70899.000000 57990.4320  18.2%     -    1s
+     0     0 61195.9406    0  555 70899.0000 61195.9406  13.7%     -    1s
+     0     0 61195.9406    0  630 70899.0000 61195.9406  13.7%     -    1s
+     0     0 61241.4417    0  625 70899.0000 61241.4417  13.6%     -    1s
+     0     0 61269.0640    0  605 70899.0000 61269.0640  13.6%     -    1s
+     0     0 61269.0640    0  605 70899.0000 61269.0640  13.6%     -    1s
+H    0     0                    62011.000000 61269.0640  1.20%     -    1s
+     0     0 61792.5061    0  316 62011.0000 61792.5061  0.35%     -    1s
+     0     0 61833.0000    0   21 62011.0000 61833.0000  0.29%     -    1s
+H    0     0                    61906.000000 61833.0000  0.12%     -    1s
+H    0     0                    61884.000000 61833.0000  0.08%     -    1s
+     0     0     cutoff    0      61884.0000 61884.0000  0.00%     -    1s
+
+Cutting planes:
+  Gomory: 1
+  Cover: 42
+  Implied bound: 4
+  Clique: 30
+  MIR: 10
+  StrongCG: 4
+  Flow cover: 49
+  GUB cover: 1
+  Network: 14
+  RLT: 14
+  Relax-and-lift: 9
+  BQP: 8
+
+Explored 1 nodes (9750 simplex iterations) in 1.78 seconds (3.32 work units)
+Thread count was 4 (of 11 available processors)
+
+Solution count 6: 61884 61906 62011 ... 70909
+
+Optimal solution found (tolerance 1.00e-06)
+Best objective 6.188400000000e+04, best bound 6.188400000000e+04, gap 0.0000%
+
+Status: 2   wall: 1.78s   lazy cuts added: 0
+Wrote /Users/kirtisoglu/GitHub/London-Ambulance-Service-System/falcomchain_experiments/gurobi/solution_100_median_model.json

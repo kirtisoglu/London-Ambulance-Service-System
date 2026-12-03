@@ -22,6 +22,22 @@
       ]
      },
      {
+      "file": "solution_100_median_model.json",
+      "program": "gurobi, complete model",
+      "objective": 61884.0,
+      "objective_reported": 61884.0,
+      "best_bound": 61884.0,
+      "proven_optimal": true,
+      "seconds": 1.7833256248850375,
+      "solver": "gurobi 13.0.2",
+      "feasible_for_model": true,
+      "feasible_for_state_space": true,
+      "loads": [
+       0.886,
+       1.1245
+      ]
+     },
+     {
       "file": "solution_100_median_highs_model_legacy.json",
       "program": "highs, without (9) and level-2 contiguity",
       "objective": 61884.0,
@@ -60,6 +76,7 @@
     "optimum_solver": "gurobi",
     "proven_solves": [
      "solution_100_median_shir.json",
+     "solution_100_median_model.json",
      "solution_100_median_highs_model_legacy.json",
      "solution_100_median_highs_model_complete.json"
     ],
@@ -205,6 +222,22 @@
    "state-space": {
     "exact": [
      {
+      "file": "solution_100_median_statespace.json",
+      "program": "gurobi, state-space program",
+      "objective": 61693.0,
+      "objective_reported": 61693.0,
+      "best_bound": 61693.0,
+      "proven_optimal": true,
+      "seconds": 1.613329540938139,
+      "solver": "gurobi 13.0.2",
+      "feasible_for_model": false,
+      "feasible_for_state_space": true,
+      "loads": [
+       0.823,
+       1.2775
+      ]
+     },
+     {
       "file": "solution_100_median_highs_statespace.json",
       "program": "highs, state-space program",
       "objective": 61693.0,
@@ -222,10 +255,11 @@
      }
     ],
     "optimum": 61693.0,
-    "optimum_source": "solution_100_median_highs_statespace.json",
-    "optimum_seconds": 15.208891448000031,
-    "optimum_solver": "highs 1.16.0",
+    "optimum_source": "solution_100_median_statespace.json",
+    "optimum_seconds": 1.613329540938139,
+    "optimum_solver": "gurobi 13.0.2",
     "proven_solves": [
+     "solution_100_median_statespace.json",
      "solution_100_median_highs_statespace.json"
     ],
     "ensemble": {
@@ -322,6 +356,22 @@
        0.85,
        1.15
       ]
+     },
+     {
+      "file": "solution_400_median_model.json",
+      "program": "gurobi, complete model",
+      "objective": 352810.0,
+      "objective_reported": 352810.0,
+      "best_bound": 352810.0,
+      "proven_optimal": true,
+      "seconds": 2321.673263959121,
+      "solver": "gurobi 13.0.2",
+      "feasible_for_model": true,
+      "feasible_for_state_space": true,
+      "loads": [
+       0.858,
+       1.15
+      ]
      }
     ],
     "optimum": 352810.0,
@@ -329,7 +379,8 @@
     "optimum_seconds": 830.1472283750772,
     "optimum_solver": "gurobi",
     "proven_solves": [
-     "solution_400_median_shir.json"
+     "solution_400_median_shir.json",
+     "solution_400_median_model.json"
     ],
     "ensemble": {
      "source": "sample_energy_400.json",
@@ -473,6 +524,22 @@
    "state-space": {
     "exact": [
      {
+      "file": "solution_400_median_statespace.json",
+      "program": "gurobi, state-space program",
+      "objective": 349813.0,
+      "objective_reported": 349813.0,
+      "best_bound": 349813.0,
+      "proven_optimal": true,
+      "seconds": 376.4596886669751,
+      "solver": "gurobi 13.0.2",
+      "feasible_for_model": false,
+      "feasible_for_state_space": true,
+      "loads": [
+       0.7275,
+       1.3085
+      ]
+     },
+     {
       "file": "solution_400_median_highs_statespace.json",
       "program": "highs, state-space program",
       "objective": 352810.0,
@@ -489,10 +556,13 @@
       ]
      }
     ],
-    "optimum": null,
-    "lower_bound": 343555.0,
-    "lower_bound_source": "solution_400_median_highs_statespace.json",
-    "upper_bound": 352810.0,
+    "optimum": 349813.0,
+    "optimum_source": "solution_400_median_statespace.json",
+    "optimum_seconds": 376.4596886669751,
+    "optimum_solver": "gurobi 13.0.2",
+    "proven_solves": [
+     "solution_400_median_statespace.json"
+    ],
     "ensemble": {
      "source": "sample_energy_400.json",
      "flag": "in_state_space",
