@@ -167,7 +167,8 @@ def main() -> int:
                 bounds = [r["best_bound"] for r in rows if r["best_bound"] == r["best_bound"]]
                 row["optimum"] = None
                 row["lower_bound"] = max(bounds) if bounds else None
-                row["upper_bound"] = min((r["objective"] for r in rows if r[key]), default=None)
+                every = [r for fs2 in SETS for r in exact_rows(inst, n, fs2)]
+                row["upper_bound"] = min((r["objective"] for r in every if r[key]), default=None)
             row["ensemble"] = ensemble(n, feasible_set)
             tag = "falcom_model" if feasible_set == "model" else "falcom"
             row["annealed"] = annealed(inst, n, feasible_set, f"solution_{n}_{tag}_seed*_final.json", 10000)

@@ -476,9 +476,9 @@ def fig_placement():
     axes[0].set_ylabel("sampled plans")
     from matplotlib.lines import Line2D
     from matplotlib.patches import Patch
-    axes[0].legend(handles=[Patch(facecolor=C[0], alpha=0.75, label="chain in the model"),
+    axes[1].legend(handles=[Patch(facecolor=C[0], alpha=0.75, label="chain in the model"),
                             Line2D([0], [0], color=C[4], lw=0.9, label="chain in the state space")],
-                   fontsize=7, loc="center left", bbox_to_anchor=(0.03, 0.45))
+                   fontsize=7, loc="upper right")
     fig.tight_layout()
     fig.savefig(FIG / "fig_placement.pdf")
     plt.close(fig)

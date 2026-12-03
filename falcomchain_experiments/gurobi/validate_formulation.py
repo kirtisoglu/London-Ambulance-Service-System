@@ -24,7 +24,8 @@ experiment (``validation/enumeration_nonuniform.py``, instance ``4x4``), whose
 state space the paper lists independently: 3,087 level-1 states.
 
     python validate_formulation.py                 # both feasible sets
-    python validate_formulation.py --instance 3x4  # a second, smaller instance
+    python validate_formulation.py --instance 3x4  # three units: the capacity mix (1, 2) is forced
+    python validate_formulation.py --instance 3x6  # six units: plans with three superdistricts
 
 The model has about 700 variables and 1,300 constraints, so the size-limited
 licence that ships with ``pip install gurobipy`` is enough.
@@ -52,6 +53,9 @@ INSTANCES = {
     # a second instance with three capacity units, so that the capacity mix (1, 2) is forced
     "3x4": dict(rows=3, cols=4, w=400, units=3, c_max=2, c_super=(2, 3), kappa=2, demand_seed=11,
                 candidates=[(0, 0), (0, 3), (2, 0), (2, 3), (1, 1)]),
+    # six capacity units and c2 in [2, 3]: plans with two superdistricts (3 + 3) and with three (2 + 2 + 2)
+    "3x6": dict(rows=3, cols=6, w=300, units=6, c_max=2, c_super=(2, 3), kappa=2, demand_seed=5,
+                candidates=[(0, 0), (0, 3), (0, 5), (2, 1), (2, 3), (2, 5)]),
 }
 EPS = "0.15"
 

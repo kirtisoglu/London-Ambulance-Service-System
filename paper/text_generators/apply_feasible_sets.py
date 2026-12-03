@@ -6,6 +6,7 @@ space in Section "Constraint Rules and Feasibility".
 
 * coverage is an equality (the chain conserves the total capacity);
 * the centre of the balance windows is named (``w`` on the synthetic grids);
+  the same is said where Section 3 passes the target to the level-2 call;
 * every superdistrict contains a level-2 candidate site;
 * anchoring (7) is listed among the constraints the encoding satisfies;
 * the level-1 window is written as the linear constraint (6') in the
@@ -76,6 +77,16 @@ def rules(p: Patch) -> None:
     p.rep(
         "\\emph{Coverage} bounds the aggregate capacity, corresponding to constraint~\\eqref{cons:coverage}; the sampler fixes the total capacity at the bound $\\lceil d/w\\rceil$ in its initial state and every proposal conserves it (Section~\\ref{sec:outline}), so sampled states use full coverage. Three further rules are part of $\\mathcal{C}$: every level-1 district contains a candidate site, which is the domain of $f^1$; every superdistrict",
         "\\emph{Coverage} fixes the aggregate capacity, $\\sum_{D \\in \\mathcal{P}^1} c^1(D) = \\lceil d/w\\rceil$. Constraint~\\eqref{cons:coverage} is the inequality; the sampler sets the total capacity to the bound in its initial state and every proposal conserves it (Section~\\ref{sec:outline}), so a plan with fewer units is not a state even when it satisfies every other rule. Three further rules are part of $\\mathcal{C}$: every level-1 district contains a level-1 candidate site and every superdistrict a level-2 candidate site, which are the domains of $f^1$ and $f^2$ (the second follows from the first when $F^1 \\subseteq F^2$, as on every instance of this paper); every superdistrict")
+
+    # Section 3: the centre of the level-2 windows is an input of the proposal
+    p.rep(
+        "Here $\\bar{d} = d/c_{G^2}$ is the global demand per unit of capacity, since the supergraph represents the entire region.",
+        "Here $\\bar{d} = d/c_{G^2}$ is the global demand per unit of capacity, since the supergraph represents the entire region. This target is an input of the proposal: the synthetic grids of Section~\\ref{sec:experiments} pass $w$ in its place (Section~\\ref{sec:rules}), which moves the centre of the level-2 windows and changes nothing else.")
+
+    # the instance table names the two centres without re-using the symbol of the rule
+    p.rep(
+        "which differs from $\\bar d = d/k$ by $0.9$ to $2.3\\%$, and at $\\bar d$ on London.",
+        "which differs from $d/k$ by $0.9$ to $2.3\\%$, and at $d/k$ on London.")
 
     # the correspondence with the model
     p.rep(
