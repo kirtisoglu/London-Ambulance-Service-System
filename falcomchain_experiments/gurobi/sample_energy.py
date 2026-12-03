@@ -197,9 +197,11 @@ def main() -> int:
         opt = milp[str(n)]["milp"]["shir"]
         best = min((c.pop("best") for c in chains), key=lambda b: b["obj_value"])
         out = {"instance": f"grid_{n}", "feasible_set": a.feasible_set,
-               "optimum": opt["obj"], "optimum_l1": opt["l1_cost"],
-               "optimum_l2": opt["l2_cost"], "optimum_seconds": opt["wall_time_s"], "chains": chains,
-               "best_post_burn_in": best}
+               # the optimum of the model (September solve), kept for reference; the optimum each ensemble is
+               # compared with is assembled by summarize_feasible_sets.py
+               "optimum_of_model": opt["obj"], "optimum_of_model_l1": opt["l1_cost"],
+               "optimum_of_model_l2": opt["l2_cost"], "optimum_of_model_seconds": opt["wall_time_s"],
+               "chains": chains, "best_post_burn_in": best}
         path = HERE / f"results_sparse/sample_energy_{n}{suffix}.json"
         path.write_text(json.dumps(out))
         b = a.steps // BURN_IN

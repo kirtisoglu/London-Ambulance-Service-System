@@ -53,6 +53,13 @@
     97,
     110
   ],
+  "k": 4,
+  "w": 400.0,
+  "centre": 400.0,
+  "eps1": 0.15,
+  "eps2": 0.15,
+  "level2_sites_are_level1_sites": true,
+  "window_code_agrees_with_paper_formulas": true,
   "sets": {
     "model": {
       "plans_enumerated": 726,
@@ -67,10 +74,17 @@
       "plans_with_wrong_number_of_placements": 0,
       "optimum_of_program": 4273.0,
       "minimum_over_enumeration": 4273.0,
+      "total_capacities_present": [
+        4
+      ],
+      "superdistricts_per_plan": [
+        1,
+        2
+      ],
       "variables": 710,
       "constraints": 1284,
-      "seconds_enumeration": 0.5,
-      "seconds_pool": 48.6,
+      "seconds_enumeration": 1.5,
+      "seconds_pool": 91.4,
       "coincide": true
     },
     "state-space": {
@@ -86,14 +100,23 @@
       "plans_with_wrong_number_of_placements": 0,
       "optimum_of_program": 4100.0,
       "minimum_over_enumeration": 4100.0,
+      "total_capacities_present": [
+        4
+      ],
+      "superdistricts_per_plan": [
+        1,
+        2
+      ],
       "variables": 710,
       "constraints": 1284,
-      "seconds_enumeration": 3.2,
-      "seconds_pool": 290.5,
+      "seconds_enumeration": 8.2,
+      "seconds_pool": 417.2,
       "coincide": true
     }
   },
+  "model_plans": 726,
   "model_plans_with_full_coverage": 726,
   "of_which_in_state_space": 726,
+  "claim_applies": true,
   "all_checks_pass": true
 }

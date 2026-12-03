@@ -12,8 +12,12 @@ exact optimum
     ``solution_<N>_median_highs_*.json``           cross-checks with HiGHS (solve_highs.py)
 
 ensemble
-    ``results_sparse/sample_energy_<N>.json``        the chain as it is (state space)
-    ``results_sparse/sample_energy_<N>_model.json``  constraint (6) as an acceptance rule (model)
+    ``results_sparse/sample_energy_<N>.json``        the chain as it is. All of its states are compared with the
+                                                     optimum over the state space; those of its states that are
+                                                     feasible for the model are compared with the optimum of
+                                                     the model.
+    ``results_sparse/sample_energy_<N>_model.json``  a control: the chain with constraint (6) as an acceptance
+                                                     rule, every state of which is feasible for the model
 
 annealer
     ``solution_<N>_falcom_seed*_final.json``         the proposal alone (state space)
@@ -25,6 +29,9 @@ Every exact solution and every annealed state is re-checked here with
 exact arithmetic. The optimum of a set is taken from a *proven* solve whose
 solution the checker accepts for that set; a solve of a relaxation counts when
 its solution is feasible for the set (the September runs are of this kind).
+Two proven solves of one set must agree, or the script stops. When no proven
+solve exists, the set gets a bracket: the best bound of an unfinished solve
+and the best plan known to be feasible for it.
 
 Output: ``results_sparse/feasible_sets_summary.json`` and a table on stdout.
 
@@ -87,35 +94,38 @@ def exact_rows(inst, n, feasible_set):
     return rows
 
 
-def ensemble(n, feasible_set):
-    d = load(OUT / f"sample_energy_{n}{'' if feasible_set == 'state-space' else '_model'}.json")
-    if d is None or "in_model" not in d["chains"][0]:
+def ensemble(n, suffix, flag):
+    """Statistics of the post-burn-in states of ``sample_energy_<n><suffix>.json`` whose ``flag`` is set.
+
+    ``flag`` is ``in_model`` or ``in_state_space``: only states that the checker accepts for the feasible set
+    are compared with the optimum of that set.
+    """
+    d = load(OUT / f"sample_energy_{n}{suffix}.json")
+    if d is None or flag not in d["chains"][0]:
         return None
-    key = "in_model" if feasible_set == "model" else "in_state_space"
     b = d["chains"][0]["steps"] // BURN_IN
-    tot, ok, other = [], [], []
+    kept, means, total = [], [], 0
     for c in d["chains"]:
-        tot += [x + y for x, y in zip(c["E1"][b:], c["E2"][b:])]
-        ok += [f == "1" for f in c[key][b:]]
-        other += [f == "1" for f in c["in_model" if key == "in_state_space" else "in_state_space"][b:]]
-    means = [sum(x + y for x, y in zip(c["E1"][b:], c["E2"][b:])) / len(c["E1"][b:]) for c in d["chains"]]
-    s = sorted(tot)
-    sub = sorted(t for t, f in zip(tot, other) if f)
+        tot = [x + y for x, y in zip(c["E1"][b:], c["E2"][b:])]
+        ok = [f == "1" for f in c[flag][b:]]
+        mine = [t for t, f in zip(tot, ok) if f]
+        total += len(tot)
+        kept += mine
+        means.append(sum(mine) / len(mine) if mine else None)
+    s = sorted(kept)
     return {
-        "chains": len(d["chains"]), "steps": d["chains"][0]["steps"], "states": len(tot),
-        "states_feasible_for_this_set": sum(ok),
-        "share_feasible_for_other_set": sum(other) / len(other),
+        "source": f"sample_energy_{n}{suffix}.json", "flag": flag,
+        "chains": len(d["chains"]), "steps": d["chains"][0]["steps"],
+        "states": total, "states_compared": len(kept), "share_compared": len(kept) / total,
         "min": s[0], "q05": quantile(s, 0.05), "median": quantile(s, 0.5), "q95": quantile(s, 0.95), "max": s[-1],
-        "min_among_feasible_for_other_set": sub[0] if sub else None,
-        "median_among_feasible_for_other_set": quantile(sub, 0.5) if sub else None,
         "chain_means": means,
         "acceptance": [c["acceptance"] for c in d["chains"]],
         "rejected_by_acceptance_rule": [c["rejections"].get("constraint_failed", 0) / (c["steps"] - 1)
                                         for c in d["chains"]],
+        "first_accepted_step": [c["first_accepted_step"] for c in d["chains"]],
         "load_range": [min(c["load_range_post_burn_in"][0] for c in d["chains"]),
                        max(c["load_range_post_burn_in"][1] for c in d["chains"])],
         "max_abs_difference_to_exact_objective": max(c["max_abs_difference_to_exact_objective"] for c in d["chains"]),
-        "best_state": d.get("best_post_burn_in"),
     }
 
 
@@ -127,8 +137,12 @@ def annealed(inst, n, feasible_set, pattern, steps):
             continue
         plan = fs.Plan.from_solution(sol)
         value = float(sum(fs.objective(inst, plan)))
+        fallbacks = sol.get("super_partitioner_fallbacks")
+        if fallbacks is None:                       # September runs: the count is in the trajectory file
+            traj = load(str(path).replace("_final.json", "_trajectory.json"))
+            fallbacks = traj["diag"]["super_partitioner_fallbacks"] if traj else None
         runs.append({"file": Path(path).name, "seed": sol["params"]["seed"], "objective": value,
-                     "seconds": sol.get("wall_time_s"),
+                     "seconds": sol.get("wall_time_s"), "fallbacks": fallbacks,
                      "feasible_for_model": not fs.check(inst, plan, "model"),
                      "feasible_for_state_space": not fs.check(inst, plan, "state-space")})
     if not runs:
@@ -141,6 +155,8 @@ def annealed(inst, n, feasible_set, pattern, steps):
             "runs_feasible_for_model": sum(r["feasible_for_model"] for r in runs),
             "runs_feasible_for_state_space": sum(r["feasible_for_state_space"] for r in runs),
             "seconds_per_run": sorted(r["seconds"] for r in runs if r["seconds"])[len(runs) // 2],
+            "seconds_range": [min(r["seconds"] for r in runs), max(r["seconds"] for r in runs)],
+            "max_fallback_share": max((r["fallbacks"] or 0) / steps for r in runs),
             "values": {r["seed"]: r["objective"] for r in runs}}
 
 
@@ -156,20 +172,29 @@ def main() -> int:
             row = {"exact": rows}
             if proven:
                 best = min(proven, key=lambda r: (r["solver"].startswith("highs"), r["objective"]))
-                values = {r["objective"] for r in proven}
+                values = {round(r["objective"], 6) for r in proven}
+                if len(values) != 1:
+                    raise SystemExit(f"grid_{n} / {feasible_set}: proven solves disagree: "
+                                     + ", ".join(f"{r['file']} = {r['objective']}" for r in proven))
                 row["optimum"] = best["objective"]
                 row["optimum_source"] = best["file"]
                 row["optimum_seconds"] = best["seconds"]
                 row["optimum_solver"] = best["solver"]
-                row["solves_agree"] = len(values) == 1
-                row["proven_solves"] = len(proven)
+                row["proven_solves"] = [r["file"] for r in proven]
             else:
+                # no proven solve: the best bound of an unfinished solve of this program, and the best plan
+                # known to be feasible for the set (from any solve)
                 bounds = [r["best_bound"] for r in rows if r["best_bound"] == r["best_bound"]]
+                every = [r for fs2 in SETS for r in exact_rows(inst, n, fs2)]
                 row["optimum"] = None
                 row["lower_bound"] = max(bounds) if bounds else None
-                every = [r for fs2 in SETS for r in exact_rows(inst, n, fs2)]
+                row["lower_bound_source"] = (max(rows, key=lambda r: r["best_bound"])["file"] if bounds else None)
                 row["upper_bound"] = min((r["objective"] for r in every if r[key]), default=None)
-            row["ensemble"] = ensemble(n, feasible_set)
+            if feasible_set == "model":
+                row["ensemble"] = ensemble(n, "", "in_model")               # the chain's model-feasible states
+                row["ensemble_with_rule"] = ensemble(n, "_model", "in_model")   # control: rule as acceptance
+            else:
+                row["ensemble"] = ensemble(n, "", "in_state_space")         # every state of the chain
             tag = "falcom_model" if feasible_set == "model" else "falcom"
             row["annealed"] = annealed(inst, n, feasible_set, f"solution_{n}_{tag}_seed*_final.json", 10000)
             row["annealed_long"] = annealed(
@@ -185,23 +210,33 @@ def main() -> int:
                 "steps": old["steps"], "runs": len(vals), "best": min(vals), "states_stored": False,
                 "median": quantile(sorted(vals), 0.5)}
         summary[n] = entry
-    val = {name: load(OUT / f"validate_formulation_{name}.json") for name in ("4x4", "3x4")}
-    summary["formulation"] = {k: v for k, v in val.items() if v}
+    # formulation checks of validate_formulation.py; only results of its current form are taken (they record
+    # that the window code agrees with the formulas of the paper)
+    names = ("4x4", "3x4", "3x6", "3x4-slack", "3x4-centre", "3x4-eps", "3x4-f2")
+    val = {name: load(OUT / f"validate_formulation_{name}.json") for name in names}
+    summary["formulation"] = {k: v for k, v in val.items()
+                              if v and "window_code_agrees_with_paper_formulas" in v}
     (OUT / "feasible_sets_summary.json").write_text(json.dumps(summary, indent=1))
 
-    print(f"{'instance':9s} {'set':12s} {'optimum':>10s} {'ensemble 5/50/95% of optimum':>30s} {'min':>6s} "
-          f"{'feasible':>9s} {'annealed':>9s} {'long':>7s}")
+    print(f"{'instance':9s} {'set':12s} {'optimum':>19s} {'compared':>9s} {'5/50/95% of optimum':>20s} {'min':>6s} "
+          f"{'annealed':>9s} {'long':>7s} {'runs':>4s}")
     for n in ("100", "400"):
         for feasible_set, row in summary[n]["sets"].items():
             opt = row["optimum"]
-            e, a, al = row["ensemble"], row["annealed"], row["annealed_long"]
             ref = opt or row.get("upper_bound")
-            q = (f"{e['q05'] / ref:.3f}/{e['median'] / ref:.3f}/{e['q95'] / ref:.3f}" if e and ref else "-")
-            print(f"grid_{n:4s} {feasible_set:12s} "
-                  f"{(f'{opt:,.0f}' if opt else '[' + format(row.get('lower_bound') or 0, ',.0f') + ', ' + format(row.get('upper_bound') or 0, ',.0f') + ']'):>10s} "
-                  f"{q:>30s} {(f'{e['min'] / ref:.3f}' if e and ref else '-'):>6s} "
-                  f"{(str(e['states_feasible_for_this_set']) + '/' + str(e['states']) if e else '-'):>9s} "
-                  f"{(f'{a['best'] / ref:.4f}' if a and ref else '-'):>9s} {(f'{al['best'] / ref:.4f}' if al and ref else '-'):>7s}")
+            for label, e in ((feasible_set, row["ensemble"]), ("  +rule", row.get("ensemble_with_rule"))):
+                if e is None:
+                    continue
+                a, al = row["annealed"], row["annealed_long"]
+                first = label == feasible_set
+                cell = (f"{opt:,.0f}" if opt else
+                        f"{row.get('lower_bound') or 0:,.0f}..{row.get('upper_bound') or 0:,.0f}")
+                print(f"grid_{n:4s} {label:12s} {(cell if first else ''):>19s} {100 * e['share_compared']:8.1f}% "
+                      f"{e['q05'] / ref:6.3f}/{e['median'] / ref:.3f}/{e['q95'] / ref:.3f} {e['min'] / ref:6.3f} "
+                      f"{(f'{a['best'] / ref:.4f}' if a and first else ''):>9s} "
+                      f"{(f'{al['best'] / ref:.4f}' if al and first else ''):>7s} "
+                      f"{(str(al['runs']) if al and first else ''):>4s}")
+    print("(ratios of a bracketed optimum are taken against its upper end)")
     return 0
 
 

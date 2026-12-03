@@ -19,6 +19,7 @@ is an independent confirmation of their optima.
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import re
 import sys
@@ -117,7 +118,13 @@ def main() -> int:
         "best_bound": float(info.mip_dual_bound), "mip_gap": float(info.mip_gap),
         "status": model_status, "proven_optimal": bool(proven),
         "solver": f"highs {highspy.Highs().version()}", "threads": a.threads,
-        "feasible_set": a.feasible_set, "wall_time_s": dt, "mps": Path(a.mps).name,
+        "feasible_set": a.feasible_set, "wall_time_s": dt,
+        # what was solved: the file written by ``solve_milp.py --export`` (deterministic, so the hash can be
+        # reproduced from the committed code and instance) and the options of this run
+        "mps": Path(a.mps).name, "mps_sha256": hashlib.sha256(Path(a.mps).read_bytes()).hexdigest(),
+        "rows": int(lp.num_row_), "columns": int(lp.num_col_),
+        "start": Path(a.start).name if a.start else None,
+        "time_limit_s": a.time_limit, "mip_rel_gap": a.mip_gap, "heuristic_effort": a.heuristic_effort,
         "checker_violations": violations,
         "y1": {str(j): 1 for j in c1}, "c1": {str(j): c for j, c in c1.items()},
         "x1": {str(i): j for i, j in sorted(x1.items())},

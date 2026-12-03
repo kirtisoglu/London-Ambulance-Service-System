@@ -862,6 +862,10 @@ def run(instance: str, args):
     )
     sol_final["feasible_set"] = feasible_set
     sol_final["rejected_by_acceptance_rule"] = int(chain.rejections.get("constraint_failed", 0))
+    # steps on which the supergraph recursion failed and the current level-2 grouping was kept
+    sol_final["super_partitioner_fallbacks"] = int(super_partitioner_stalls["n"])
+    sol_final["proposal_stalls"] = int(proposal_stalls)
+    sol_final["chain_elapsed_s"] = float(chain_elapsed)
     out_final_json = HERE / f"solution_{instance}_falcom{tag}_final.json"
     with open(out_final_json, "w") as f:
         json.dump(sol_final, f, indent=2)

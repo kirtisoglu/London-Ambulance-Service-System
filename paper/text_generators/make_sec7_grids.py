@@ -398,13 +398,40 @@ def tab_scal():
 SET_LABEL = {"model": "model", "state-space": "state space"}
 
 
+def _ensemble(n, suffix, flag):
+    """Post-burn-in objective values of the states of a stored chain file whose ``flag`` is set, per chain."""
+    d = J(EXP / f"gurobi/results_sparse/sample_energy_{n}{suffix}.json")
+    burn = d["chains"][0]["steps"] // 5
+    per_chain, total = [], 0
+    for c in d["chains"]:
+        tot = np.array(c["E1"][burn:]) + np.array(c["E2"][burn:])
+        keep = np.array([f == "1" for f in c[flag][burn:]])
+        total += len(tot)
+        per_chain.append(tot[keep])
+    return d, per_chain, total
+
+
+def _stats(per_chain, total):
+    values = np.concatenate(per_chain)
+    means = [float(v.mean()) for v in per_chain]
+    return {"states": int(total), "states_compared": int(len(values)), "share_compared": float(len(values) / total),
+            "abs": {"min": float(values.min()), "q05": float(np.quantile(values, .05)),
+                    "median": float(np.median(values)), "q95": float(np.quantile(values, .95)),
+                    "max": float(values.max())},
+            "chain_mean_spread": float((max(means) - min(means)) / min(means))}, values
+
+
 def fig_placement():
     """Table and figure of the exact comparison, from ``gurobi/summarize_feasible_sets.py``.
 
     Each row compares plans with the optimum of a program for which they are
-    feasible: the chain with constraint (6) as an acceptance rule against the
-    optimum of the model, and the chain as it is against the optimum of the
-    program whose feasible set is the state space.
+    feasible. ``model``: the states of the chain that the checker accepts for
+    the model, against the optimum of the model. ``state space``: every state
+    of the chain, against the optimum of the program whose feasible set is
+    the state space. The chain with constraint (6) as an acceptance rule is
+    kept as a control of the first row (``with_rule``). When an optimum is
+    bracketed and not proven, every ratio of its row is the interval that the
+    bracket implies.
     """
     path = EXP / "gurobi/results_sparse/feasible_sets_summary.json"
     if not path.exists():
@@ -418,56 +445,69 @@ def fig_placement():
                                     "optimum_of_program", "minimum_over_enumeration", "coincide")}
             for fs_, r in v["sets"].items()}
         out["formulation"][name]["all_checks_pass"] = v["all_checks_pass"]
-    fig, axes = plt.subplots(1, 2, figsize=(6.6, 2.4))
+        out["formulation"][name]["window_code_agrees_with_paper_formulas"] = v.get(
+            "window_code_agrees_with_paper_formulas")
+    fig, axes = plt.subplots(1, 2, figsize=(6.6, 2.7))
     rows = []
     for ax, n in zip(axes, ("100", "400")):
         entry = summary[n]
         out[n] = {"sites": entry["sites"], "units": entry["units"]}
         for fs_, r in entry["sets"].items():
-            e, a, al = r["ensemble"], r["annealed"], r["annealed_long"]
             opt = r["optimum"]
             o = {"optimum": opt, "proven": opt is not None, "seconds": r.get("optimum_seconds"),
                  "solver": r.get("optimum_solver"), "source": r.get("optimum_source"),
+                 "proven_solves": r.get("proven_solves"),
                  "lower_bound": r.get("lower_bound"), "upper_bound": r.get("upper_bound"),
-                 "exact": [{k: x[k] for k in ("file", "program", "objective", "proven_optimal", "seconds", "solver",
-                                              "feasible_for_model", "feasible_for_state_space", "loads")}
-                           for x in r["exact"]]}
-            if e:
-                o.update({"states": e["states"], "states_feasible": e["states_feasible_for_this_set"],
-                          "share_feasible_for_other_set": e["share_feasible_for_other_set"],
-                          "acceptance": e["acceptance"], "rejected_by_rule": e["rejected_by_acceptance_rule"],
-                          "load_range": e["load_range"],
-                          "chain_mean_spread": (max(e["chain_means"]) - min(e["chain_means"])) / min(e["chain_means"])})
-                d = J(EXP / f"gurobi/results_sparse/sample_energy_{n}{'' if fs_ == 'state-space' else '_model'}.json")
-                burn = d["chains"][0]["steps"] // 5
-                tot = np.concatenate([np.array(c["E1"][burn:]) + np.array(c["E2"][burn:]) for c in d["chains"]])
-                o["abs"] = {"min": float(tot.min()), "q05": float(np.quantile(tot, .05)), "median": float(np.median(tot)),
-                            "q95": float(np.quantile(tot, .95)), "max": float(tot.max())}
+                 "exact": [{k: x[k] for k in ("file", "program", "objective", "best_bound", "proven_optimal",
+                                              "seconds", "solver", "feasible_for_model",
+                                              "feasible_for_state_space", "loads")} for x in r["exact"]]}
+            lo, hi = (opt, opt) if opt else (r.get("lower_bound"), r.get("upper_bound"))   # bracket of the optimum
+            d, per_chain, total = _ensemble(n, "", "in_model" if fs_ == "model" else "in_state_space")
+            st, values = _stats(per_chain, total)
+            assert st["states_compared"] == r["ensemble"]["states_compared"]
+            o.update(st)
+            o["acceptance"] = [c["acceptance"] for c in d["chains"]]
+            o["first_accepted_step"] = [c["first_accepted_step"] for c in d["chains"]]
+            o["load_range"] = r["ensemble"]["load_range"]
+            if lo and hi:
+                # ratio to the optimum; an interval [value / upper end, value / lower end] when it is bracketed
+                o["ratio"] = {k: [v / hi, v / lo] for k, v in st["abs"].items()}
+                o["share_within_10pct"] = float((values / hi <= 1.10).mean())
                 if opt:
-                    rel = tot / opt
-                    o.update({"min": float(rel.min()), "q05": float(np.quantile(rel, .05)), "median": float(np.median(rel)),
-                              "q95": float(np.quantile(rel, .95)), "max": float(rel.max()),
-                              "share_within_10pct": float((rel <= 1.10).mean()),
-                              "share_within_15pct": float((rel <= 1.15).mean())})
+                    rel = values / opt
                     if fs_ == "model":
                         ax.hist(rel, bins=50, color=C[0], alpha=0.75)
                     else:
                         ax.hist(rel, bins=50, histtype="step", color=C[4], lw=0.9)
-            for key, src in (("annealed", a), ("annealed_long", al)):
+            if fs_ == "model":                       # control: the chain with the acceptance rule
+                d2, per_chain2, total2 = _ensemble(n, "_model", "in_model")
+                st2, _ = _stats(per_chain2, total2)
+                assert st2["states_compared"] == st2["states"], "a state of the rule chain is infeasible for the model"
+                st2["ratio"] = {k: v / opt for k, v in st2["abs"].items()}
+                st2["acceptance"] = [c["acceptance"] for c in d2["chains"]]
+                st2["rejected_by_rule"] = [c["rejections"].get("constraint_failed", 0) / (c["steps"] - 1)
+                                           for c in d2["chains"]]
+                st2["first_accepted_step"] = [c["first_accepted_step"] for c in d2["chains"]]
+                o["with_rule"] = st2
+            for key in ("annealed", "annealed_long"):
+                src = r[key]
                 if src:
                     o[key] = {"steps": src["steps"], "runs": src["runs"], "best": src["best"],
-                              "seconds_per_run": src.get("seconds_per_run"),
+                              "median": src.get("median"), "seconds_per_run": src.get("seconds_per_run"),
+                              "seconds_range": src.get("seconds_range"),
+                              "max_fallback_share": src.get("max_fallback_share"),
                               "all_feasible": src.get("all_feasible_for_this_set"),
                               "runs_feasible_for_model": src.get("runs_feasible_for_model"),
-                              "best_over_optimum": (src["best"] / opt) if opt else None}
+                              "states_stored": src.get("states_stored", True),
+                              "ratio": [src["best"] / hi, src["best"] / lo] if lo and hi else None}
             out[n][fs_] = o
-            rows.append((n, fs_, entry, o))
+            rows.append((n, fs_, o))
         m = out[n]["model"]
         ax.axvline(1.0, color=C[1], lw=1.5)
         top = ax.get_ylim()[1]
         ax.text(1.0, top * 0.97, " optimum", color=C[1], va="top", fontsize=8)
         if m.get("annealed"):
-            x = m["annealed"]["best_over_optimum"]
+            x = m["annealed"]["ratio"][0]
             ax.axvline(x, color=C[2], lw=1.2, ls="--")
             ax.text(x, top * 0.80, " annealed", color=C[2], va="top", fontsize=8)
         ax.set_xlabel("objective / optimum of its feasible set"); ax.set_yticks([])
@@ -476,36 +516,42 @@ def fig_placement():
     axes[0].set_ylabel("sampled plans")
     from matplotlib.lines import Line2D
     from matplotlib.patches import Patch
-    axes[1].legend(handles=[Patch(facecolor=C[0], alpha=0.75, label="chain in the model"),
-                            Line2D([0], [0], color=C[4], lw=0.9, label="chain in the state space")],
-                   fontsize=7, loc="upper right")
-    fig.tight_layout()
+    fig.legend(handles=[Patch(facecolor=C[0], alpha=0.75, label="states feasible for the model / optimum of the model"),
+                        Line2D([0], [0], color=C[4], lw=0.9, label="all states / optimum over the state space")],
+               fontsize=7, loc="lower center", ncol=2, frameon=False)
+    fig.tight_layout(rect=(0, 0.07, 1, 1))
     fig.savefig(FIG / "fig_placement.pdf")
     plt.close(fig)
     (TEX / "placement_numbers.json").write_text(json.dumps(out, indent=1))
 
-    def seconds(o):
-        if o["seconds"] is None:
-            return "--"
-        mark = "$^{\\ast}$" if (o["solver"] or "").startswith("highs") else ""
-        return f"${num(o['seconds'])}$\\,s{mark}"
+    def cell(pair, d=2):
+        """A ratio, or the interval of a bracketed optimum."""
+        a, b = pair
+        return f"${a:.{d}f}$" if round(a, d) == round(b, d) and abs(a - b) < 1e-12 else f"${a:.{d}f}$--${b:.{d}f}$"
 
-    lines = [r"\begin{tabular}{llrrrrrr}", r"\toprule",
-             r" & & \multicolumn{2}{c}{exact optimum} & \multicolumn{3}{c}{sampled ensemble / optimum} & annealed \\",
-             r"\cmidrule(lr){3-4}\cmidrule(lr){5-7}",
-             r"instance & feasible set & objective & time & median & $5$--$95\%$ & best & / optimum \\", r"\midrule"]
-    for n, fs_, entry, o in rows:
+    lines = [r"\begin{tabular}{llrrrrrrr}", r"\toprule",
+             r" & & \multicolumn{2}{c}{exact optimum} & \multicolumn{4}{c}{sampled plans / optimum} & annealed \\",
+             r"\cmidrule(lr){3-4}\cmidrule(lr){5-8}",
+             r"instance & feasible set & objective & time & plans & median & $5$--$95\%$ & best & / optimum \\",
+             r"\midrule"]
+    for i, (n, fs_, o) in enumerate(rows):
         first = fs_ == "model"
         name = f"grid\\_{n}" if first else ""
+        highs = (o["solver"] or "").startswith("highs")
         if o["proven"]:
-            ann = f"${o['annealed']['best_over_optimum']:.3f}$" if o.get("annealed") else "--"
-            lines.append(f"{name} & {SET_LABEL[fs_]} & ${num(o['optimum'])}$ & {seconds(o)} & ${o['median']:.2f}$ & "
-                         f"${o['q05']:.2f}$--${o['q95']:.2f}$ & ${o['min']:.3f}$ & {ann} \\\\")
+            objective = f"${num(o['optimum'])}" + ("^{\\ast}$" if highs else "$")
+            seconds = "--" if highs or o["seconds"] is None else f"${num(o['seconds'])}$\\,s"
         else:
-            lo, hi = o.get("lower_bound"), o.get("upper_bound")
-            cell = f"$[{num(lo)},\\,{num(hi)}]$" if lo and hi else "pending"
-            lines.append(f"{name} & {SET_LABEL[fs_]} & {cell} & -- & -- & -- & -- & -- \\\\")
-        if not first and n != rows[-1][0]:
+            objective = f"${num(o['lower_bound'])}$--${num(o['upper_bound'])}^{{\\dagger}}$"
+            seconds = "--"
+        plans = "all" if o["states_compared"] == o["states"] else f"${100 * o['share_compared']:.0f}\\%$"
+        r_ = o["ratio"]
+        d_best = 3 if o["proven"] else 2
+        rng_ = (f"${r_['q05'][0]:.2f}$--${r_['q95'][1]:.2f}$")
+        ann = cell(o["annealed"]["ratio"], 3 if o["proven"] else 2) if o.get("annealed") else "--"
+        lines.append(f"{name} & {SET_LABEL[fs_]} & {objective} & {seconds} & {plans} & {cell(r_['median'])} & "
+                     f"{rng_} & {cell(r_['min'], d_best)} & {ann} \\\\")
+        if not first and i != len(rows) - 1:
             lines.append(r"\addlinespace")
     lines += [r"\bottomrule", r"\end{tabular}"]
     write("tab_milp.tex", "\n".join(lines) + "\n")

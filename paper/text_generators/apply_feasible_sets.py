@@ -14,6 +14,8 @@ space in Section "Constraint Rules and Feasibility".
   of constraints (1)-(10) with (5) at equality and (6) replaced by (6');
 * the statement that reachability is open is replaced by the result of the
   enumeration experiment.
+* Section 3 calls the nominal window of a recursion call by its own name and
+  says that the rule of the state space follows from it.
 
 Part 2 (``--part milp``) rewrites Section "The Ensemble Relative to an Exact
 Optimum" from the numbers of ``make_sec7_grids.py``.
@@ -64,7 +66,7 @@ def rules(p: Patch) -> None:
     # reachability, and the rule as a linear constraint
     p.rep(
         "The recursion produces only states that satisfy the rule; whether every state that satisfies it is reachable is open (Section~\\ref{sec:convergence-status}). The rule corresponds to constraint~\\eqref{cons:balance} with tolerance $\\varepsilon^2$ at level $2$ and $(1{+}\\varepsilon^1)(1{+}\\varepsilon^2)-1$ at level $1$, with the windows centred at $\\bar d$ in place of $w$; Section~\\ref{sec:exp-milp} states how the two feasible sets differ on the instances it compares. ",
-        "The recursion produces only states that satisfy the rule. The converse fails: on the instance of Section~\\ref{sec:exp-enumeration} where both sets can be listed, the chain reaches $15\\%$ of the level-1 states that satisfy it. The rule corresponds to constraint~\\eqref{cons:balance} with tolerance $\\varepsilon^2$ at level $2$ and $(1{+}\\varepsilon^1)(1{+}\\varepsilon^2)-1$ at level $1$, with the windows centred at $\\bar d$ in place of $w$. Because $c\\,\\bigl(1 \\pm \\varepsilon^1\\tfrac{c+1}{2c}\\bigr) = \\bigl(1 \\pm \\tfrac{\\varepsilon^1}{2}\\bigr)c \\pm \\tfrac{\\varepsilon^1}{2}$, the level-1 window is linear in the variables of the model,\n"
+        "The recursion produces only states that satisfy the rule. The converse fails: on the instance of Section~\\ref{sec:exp-enumeration} where both sets can be listed, the chain reaches $15\\%$ of the level-1 states that satisfy it. The rule implies constraint~\\eqref{cons:balance} with tolerance $\\varepsilon^2$ at level $2$ and $(1{+}\\varepsilon^1)(1{+}\\varepsilon^2)-1$ at level $1$, with the windows centred at $\\bar d$ in place of $w$, and it is tighter than that at the lower edge and for $c \\geq 2$. Because $c\\,\\bigl(1 \\pm \\varepsilon^1\\tfrac{c+1}{2c}\\bigr) = \\bigl(1 \\pm \\tfrac{\\varepsilon^1}{2}\\bigr)c \\pm \\tfrac{\\varepsilon^1}{2}$, the level-1 window is linear in the variables of the model,\n"
         "\\begin{equation}\\tag{\\ref{cons:balance}$'$}\\label{cons:balance-rule}\n"
         "  (1-\\varepsilon^2)\\Bigl[\\bigl(1-\\tfrac{\\varepsilon^1}{2}\\bigr)c^1_j - \\tfrac{\\varepsilon^1}{2}\\,y^1_j\\Bigr]\\bar d\n"
         "  \\;\\leq\\; \\sum_{i \\in V^1} d_i x^1_{ij} \\;\\leq\\;\n"
@@ -88,10 +90,18 @@ def rules(p: Patch) -> None:
         "which differs from $\\bar d = d/k$ by $0.9$ to $2.3\\%$, and at $\\bar d$ on London.",
         "which differs from $d/k$ by $0.9$ to $2.3\\%$, and at $d/k$ on London.")
 
+    # Section 3: the window of a call is not the balance rule of the state space, it implies it
+    p.rep(
+        "Each extracted district $D_r$ must satisfy the \\emph{global balance rule} $\\mathrm{balance}(\\mathcal{P}^\\ell, c^\\ell) \\in \\mathcal{C}^\\ell$ given by",
+        "Each extracted district $D_r$ must satisfy the \\emph{global balance rule} of the call, the nominal window around its target,")
+    p.rep(
+        "defined in Section \\ref{sec:rules}, where $\\tau^\\ell = \\varepsilon^{\\ell}\\,\\bar{d}$ is the \\emph{per-team tolerance}.",
+        "where $\\bar d$ stands for the target of the call and $\\tau^\\ell = \\varepsilon^{\\ell}\\,\\bar{d}$ is the \\emph{per-team tolerance}; the balance rule of the state space (Section~\\ref{sec:rules}) is what these windows imply across calls (Proposition~\\ref{prop:effective}).")
+
     # the correspondence with the model
     p.rep(
         "A state $s \\in \\Omega_\\mathcal{C}$ yields a feasible solution $(x_{ij}^\\ell, y_j^\\ell, c^{\\ell}_j)$ of constraints~\\eqref{cons:assignment}--\\eqref{cons:integrality} once the balance windows of constraint~\\eqref{cons:balance} are centred at $\\bar d$ and widened to tolerance $(1{+}\\varepsilon^1)(1{+}\\varepsilon^2)-1$ at level $1$, provided that every superdistrict contains a level-2 candidate. Conversely, a feasible solution that uses the full coverage bound, keeps at least $\\kappa^2_{\\min}$ districts per superdistrict, places a candidate in every district and satisfies the balance rule of $\\mathcal{C}$ corresponds to a state of $\\Omega_\\mathcal{C}$. Neither direction asserts that the chain reaches every such state.",
-        "Under this encoding $\\Omega_\\mathcal{C}$ is the feasible set of a program of the same form as the model: constraints~\\eqref{cons:assignment}--\\eqref{cons:integrality} with coverage~\\eqref{cons:coverage} at equality and, at level $1$, the balance constraint~\\eqref{cons:balance} replaced by~\\eqref{cons:balance-rule}, with both levels centred at $\\bar d$. Every rule of $\\mathcal{C}$ is one of these constraints and conversely, so a state is a feasible solution of this program and a feasible solution is a state; Section~\\ref{sec:exp-milp} confirms the identity on an instance small enough to list both sets. The feasible set of the model itself is smaller. A solution of the model that uses the full coverage bound is a state of $\\Omega_\\mathcal{C}$ when $\\bar d = w$ and $\\varepsilon^1 = \\varepsilon^2$, as on the grids of Section~\\ref{sec:exp-milp}, because the window $(1 \\pm \\varepsilon^1)\\,w\\,c$ of constraint~\\eqref{cons:balance} then lies inside the window of the rule; a state, on the other hand, need not be a solution of the model. None of these statements asserts that the chain reaches every state of $\\Omega_\\mathcal{C}$.")
+        "Under this encoding $\\Omega_\\mathcal{C}$ is the feasible set of a program of the same form as the model: constraints~\\eqref{cons:assignment}--\\eqref{cons:integrality} with coverage~\\eqref{cons:coverage} at equality and, at level $1$, the balance constraint~\\eqref{cons:balance} replaced by~\\eqref{cons:balance-rule}, with both levels centred at $\\bar d$. Every rule of $\\mathcal{C}$ is one of these constraints and conversely, so a state is a feasible solution of this program and a feasible solution is a state; Section~\\ref{sec:exp-milp} confirms the identity on an instance small enough to list both sets. The feasible set of the model itself is a different set, and neither contains the other. Its level-1 window is narrower, so a state need not be a solution of the model, and its coverage constraint is an inequality, so it admits plans with fewer than $\\lceil d/w\\rceil$ units, which are not states. A solution of the model that uses the full coverage bound is a state of $\\Omega_\\mathcal{C}$ when $\\bar d = w$ and $\\varepsilon^1 = \\varepsilon^2$, as on the grids of Section~\\ref{sec:exp-milp}, because the window $(1 \\pm \\varepsilon^1)\\,w\\,c$ of constraint~\\eqref{cons:balance} then lies inside the window of the rule. None of these statements asserts that the chain reaches every state of $\\Omega_\\mathcal{C}$.")
 
 
 def main() -> int:

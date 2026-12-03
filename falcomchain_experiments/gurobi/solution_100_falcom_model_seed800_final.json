@@ -263,5 +263,8 @@
     "99": 67
   },
   "feasible_set": "model",
-  "rejected_by_acceptance_rule": 972
+  "rejected_by_acceptance_rule": 972,
+  "super_partitioner_fallbacks": 0,
+  "proposal_stalls": 1920,
+  "chain_elapsed_s": 24.379677826999796
 }

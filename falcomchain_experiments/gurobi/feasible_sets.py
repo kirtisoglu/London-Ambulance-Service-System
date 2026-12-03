@@ -24,8 +24,10 @@ The two feasible sets of the exact comparison, and a checker for them.
     capacities, at least kappa districts per superdistrict, and the level-2
     window ``(1 -+ eps^2) omega c^2``.
 
-``omega`` is the centre of the windows: the demand target handed to the
-proposal. It is ``w`` on the synthetic grids and ``d / ceil(d/w)`` on London.
+``omega`` is the centre of the windows of the state space: the demand target
+handed to the proposal. It is ``w`` on the synthetic grids and
+``d / ceil(d/w)`` on London. The windows of the model are centred at ``w``
+whatever ``omega`` is.
 
 Both level-1 windows are linear in the capacity for ``c >= 1``,
 
@@ -65,7 +67,13 @@ def frac(x) -> Fraction:
 
 @dataclass(frozen=True)
 class Params:
-    """Parameters of an instance. ``centre`` is omega, ``k`` the total capacity."""
+    """Parameters of an instance.
+
+    ``w`` is the nominal workload of a unit, the centre of the model's
+    windows; ``centre`` is omega, the centre of the state-space windows;
+    ``k = ceil(d / w)`` is the total capacity.
+    """
+    w: Fraction
     centre: Fraction
     k: int
     eps1: Fraction
@@ -80,7 +88,7 @@ class Params:
     def from_meta(cls, meta: dict, total_demand, centre=None) -> "Params":
         w = frac(meta["demand_target_w"])
         return cls(
-            centre=w if centre is None else frac(centre),
+            w=w, centre=w if centre is None else frac(centre),
             k=math.ceil(Fraction(total_demand) / w),
             eps1=frac(meta["epsilon_l1"]), eps2=frac(meta["epsilon_l2"]),
             c1_min=int(meta.get("c_min_l1", 1)), c1_max=int(meta["c_max_l1"]),
@@ -93,7 +101,7 @@ def window_coefficients(p: Params, level: int, feasible_set: str) -> Tuple[Fract
     """``(a_lo, b_lo, a_hi, b_hi)`` with ``lo(c) = a_lo c - b_lo`` and ``hi(c) = a_hi c + b_hi`` for ``c >= 1``."""
     if feasible_set not in FEASIBLE_SETS:
         raise ValueError(f"unknown feasible set {feasible_set!r}")
-    om = p.centre
+    om = p.w if feasible_set == "model" else p.centre
     if level == 2:
         return (1 - p.eps2) * om, Fraction(0), (1 + p.eps2) * om, Fraction(0)
     if level != 1:
@@ -307,9 +315,10 @@ def check(inst: Instance, plan: Plan, feasible_set: str) -> List[str]:
         if not (lo <= dem <= hi):
             bad.append(f"(6) balance: district {j} (capacity {c}) has demand {float(dem):.1f} "
                        f"outside [{float(lo):.1f}, {float(hi):.1f}] = {float(dem / (c * p.centre)):.4f} units")
-    for j, c in plan.c1.items():
-        if c > 0 and j not in d1:
-            bad.append(f"(4) capacity: site {j} has capacity {c} and no units")
+    for level, caps, parts in ((1, plan.c1, d1), (2, plan.c2, d2)):
+        for j, c in caps.items():
+            if c > 0 and j not in parts:
+                bad.append(f"(4) capacity: level-{level} site {j} has capacity {c} and no units")
 
     # (2) hierarchy
     home: Dict[int, set] = {}
@@ -353,6 +362,6 @@ def check(inst: Instance, plan: Plan, feasible_set: str) -> List[str]:
 
 
 def loads(inst: Instance, plan: Plan) -> List[float]:
-    """Demand of every district in units of ``c * omega``."""
-    return [float(sum(inst.demand[v] for v in members) / (plan.c1.get(j, 0) * inst.params.centre))
+    """Demand of every district in units of ``c * w``."""
+    return [float(sum(inst.demand[v] for v in members) / (plan.c1.get(j, 0) * inst.params.w))
             for j, members in plan.districts().items() if plan.c1.get(j, 0) > 0]

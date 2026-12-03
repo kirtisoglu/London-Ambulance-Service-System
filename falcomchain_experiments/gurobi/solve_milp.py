@@ -287,27 +287,31 @@ def build_model(graph: nx.Graph, *, w: int, demand_target: int,
         m.addConstr(gp.quicksum(y1[j] for j in F1) <= budget_l1, "budget1")
 
     # ---- balance: (1 - eps) w c <=  sum_i d_i x_{ij}  <= (1 + eps) w c
+    # The coefficients are computed as exact rationals and then converted, so
+    # that 1.15 * 400 is 460 and not 459.99999999999994. On the instances of
+    # the paper they are integers or multiples of 1/2 and convert exactly.
+    prm = fsets.Params(
+        w=fsets.frac(w), centre=fsets.frac(w if centre is None else centre), k=cap_ub,
+        eps1=fsets.frac(eps_l1), eps2=fsets.frac(eps_l2),
+        c1_min=c_min_l1, c1_max=c_max_l1, c2_min=c_min_l2, c2_max=c_max_l2,
+        kappa=min_l1_per_l2)
+    m._params_exact = prm
     if feasible_set == "model":
+        lo1, _, hi1, _ = (float(v) for v in fsets.window_coefficients(prm, 1, "model"))
+        lo2, _, hi2, _ = (float(v) for v in fsets.window_coefficients(prm, 2, "model"))
         for j in F1:
             lhs = gp.quicksum(d[i] * x1[i, j] for i in nodes)
-            m.addConstr(lhs >= (1 - eps_l1) * w * c1[j], f"balL1lo[{j}]")
-            m.addConstr(lhs <= (1 + eps_l1) * w * c1[j], f"balL1hi[{j}]")
+            m.addConstr(lhs >= lo1 * c1[j], f"balL1lo[{j}]")
+            m.addConstr(lhs <= hi1 * c1[j], f"balL1hi[{j}]")
         for j in F2:
             lhs = gp.quicksum(d[i] * x2[i, j] for i in nodes)
-            m.addConstr(lhs >= (1 - eps_l2) * w * c2[j], f"balL2lo[{j}]")
-            m.addConstr(lhs <= (1 + eps_l2) * w * c2[j], f"balL2hi[{j}]")
+            m.addConstr(lhs >= lo2 * c2[j], f"balL2lo[{j}]")
+            m.addConstr(lhs <= hi2 * c2[j], f"balL2hi[{j}]")
     else:
         # State space: the windows of feasible_sets.window_coefficients,
         #     a_lo c - b_lo  <=  demand  <=  a_hi c + b_hi      (c >= 1),
         # written with b y in place of b so that a closed facility (c = y = 0)
-        # receives no demand. The coefficients are exact rationals; on the
-        # instances of the paper they are multiples of 1/2 and convert to
-        # floats without rounding.
-        prm = fsets.Params(
-            centre=fsets.frac(w if centre is None else centre), k=cap_ub,
-            eps1=fsets.frac(eps_l1), eps2=fsets.frac(eps_l2),
-            c1_min=c_min_l1, c1_max=c_max_l1, c2_min=c_min_l2, c2_max=c_max_l2,
-            kappa=min_l1_per_l2)
+        # receives no demand.
         for level, F, x, c, y in ((1, F1, x1, c1, y1), (2, F2, x2, c2, y2)):
             a_lo, b_lo, a_hi, b_hi = (float(v) for v in
                                       fsets.window_coefficients(prm, level, "state-space"))
@@ -315,7 +319,6 @@ def build_model(graph: nx.Graph, *, w: int, demand_target: int,
                 lhs = gp.quicksum(d[i] * x[i, j] for i in nodes)
                 m.addConstr(lhs >= a_lo * c[j] - b_lo * y[j], f"balL{level}lo[{j}]")
                 m.addConstr(lhs <= a_hi * c[j] + b_hi * y[j], f"balL{level}hi[{j}]")
-        m._params_exact = prm
 
     # ---- objective ----------------------------------------------------
     if objective == "feasibility":
