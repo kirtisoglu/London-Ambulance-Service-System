@@ -180,6 +180,7 @@
    "source": "solution_100_median_shir.json",
    "proven_solves": [
     "solution_100_median_shir.json",
+    "solution_100_median_model.json",
     "solution_100_median_highs_model_legacy.json",
     "solution_100_median_highs_model_complete.json"
    ],
@@ -198,6 +199,21 @@
      "feasible_for_state_space": true,
      "loads": [
       0.9185,
+      1.1245
+     ]
+    },
+    {
+     "file": "solution_100_median_model.json",
+     "program": "gurobi, complete model",
+     "objective": 61884.0,
+     "best_bound": 61884.0,
+     "proven_optimal": true,
+     "seconds": 1.7833256248850375,
+     "solver": "gurobi 13.0.2",
+     "feasible_for_model": true,
+     "feasible_for_state_space": true,
+     "loads": [
+      0.886,
       1.1245
      ]
     },
@@ -362,15 +378,31 @@
   "state-space": {
    "optimum": 61693.0,
    "proven": true,
-   "seconds": 15.208891448000031,
-   "solver": "highs 1.16.0",
-   "source": "solution_100_median_highs_statespace.json",
+   "seconds": 1.613329540938139,
+   "solver": "gurobi 13.0.2",
+   "source": "solution_100_median_statespace.json",
    "proven_solves": [
+    "solution_100_median_statespace.json",
     "solution_100_median_highs_statespace.json"
    ],
    "lower_bound": null,
    "upper_bound": null,
    "exact": [
+    {
+     "file": "solution_100_median_statespace.json",
+     "program": "gurobi, state-space program",
+     "objective": 61693.0,
+     "best_bound": 61693.0,
+     "proven_optimal": true,
+     "seconds": 1.613329540938139,
+     "solver": "gurobi 13.0.2",
+     "feasible_for_model": false,
+     "feasible_for_state_space": true,
+     "loads": [
+      0.823,
+      1.2775
+     ]
+    },
     {
      "file": "solution_100_median_highs_statespace.json",
      "program": "highs, state-space program",
@@ -468,7 +500,8 @@
    "solver": "gurobi",
    "source": "solution_400_median_shir.json",
    "proven_solves": [
-    "solution_400_median_shir.json"
+    "solution_400_median_shir.json",
+    "solution_400_median_model.json"
    ],
    "lower_bound": null,
    "upper_bound": null,
@@ -485,6 +518,21 @@
      "feasible_for_state_space": true,
      "loads": [
       0.85,
+      1.15
+     ]
+    },
+    {
+     "file": "solution_400_median_model.json",
+     "program": "gurobi, complete model",
+     "objective": 352810.0,
+     "best_bound": 352810.0,
+     "proven_optimal": true,
+     "seconds": 2321.673263959121,
+     "solver": "gurobi 13.0.2",
+     "feasible_for_model": true,
+     "feasible_for_state_space": true,
+     "loads": [
+      0.858,
       1.15
      ]
     }
@@ -617,15 +665,32 @@
    }
   },
   "state-space": {
-   "optimum": null,
-   "proven": false,
-   "seconds": null,
-   "solver": null,
-   "source": null,
-   "proven_solves": null,
-   "lower_bound": 343555.0,
-   "upper_bound": 352810.0,
+   "optimum": 349813.0,
+   "proven": true,
+   "seconds": 376.4596886669751,
+   "solver": "gurobi 13.0.2",
+   "source": "solution_400_median_statespace.json",
+   "proven_solves": [
+    "solution_400_median_statespace.json"
+   ],
+   "lower_bound": null,
+   "upper_bound": null,
    "exact": [
+    {
+     "file": "solution_400_median_statespace.json",
+     "program": "gurobi, state-space program",
+     "objective": 349813.0,
+     "best_bound": 349813.0,
+     "proven_optimal": true,
+     "seconds": 376.4596886669751,
+     "solver": "gurobi 13.0.2",
+     "feasible_for_model": false,
+     "feasible_for_state_space": true,
+     "loads": [
+      0.7275,
+      1.3085
+     ]
+    },
     {
      "file": "solution_400_median_highs_statespace.json",
      "program": "highs, state-space program",
@@ -671,24 +736,24 @@
    ],
    "ratio": {
     "min": [
-     1.1588276976276182,
-     1.190045262039557
+     1.1687558781406067,
+     1.1687558781406067
     ],
     "q05": [
-     1.327954848218588,
-     1.363728515084921
+     1.3393320145334793,
+     1.3393320145334793
     ],
     "median": [
-     1.468610583600238,
-     1.5081733637991006
+     1.4811928087292354,
+     1.4811928087292354
     ],
     "q95": [
-     1.6526288937388396,
-     1.697148928119224
+     1.666787683705294,
+     1.666787683705294
     ],
     "max": [
-     2.1326776451914626,
-     2.190129673560274
+     2.15094922144117,
+     2.15094922144117
     ]
    },
    "share_within_10pct": 0.0,
@@ -707,8 +772,8 @@
     "runs_feasible_for_model": 2,
     "states_stored": true,
     "ratio": [
-     1.0750829058133273,
-     1.1040444761391917
+     1.0842936082992913,
+     1.0842936082992913
     ]
    },
    "annealed_long": {
@@ -723,8 +788,8 @@
     "runs_feasible_for_model": null,
     "states_stored": false,
     "ratio": [
-     1.0407528131288795,
-     1.0687895679003363
+     1.0496693947909312,
+     1.0496693947909312
     ]
    }
   }
