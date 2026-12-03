@@ -44,11 +44,13 @@ What is already established, without a full licence:
 
 ## 0. Environment
 
-As in `RUNBOOK.md`, then pull the branch with the new code:
+As in `RUNBOOK.md`, then update `main` of both repositories, which carries
+the new code:
 
 ```bash
+git -C FalcomChain checkout main && git -C FalcomChain pull origin main
 cd London-Ambulance-Service-System
-git fetch origin claude/vibrant-mayer-fu71l2 && git checkout claude/vibrant-mayer-fu71l2
+git checkout main && git pull origin main
 source ../venv/bin/activate
 pip install -e ../FalcomChain            # only if the library is not installed yet
 python -c "import gurobipy; print('gurobi', gurobipy.gurobi.version())"
@@ -253,8 +255,8 @@ finish; it is there for its lower bound.
 
 ## Agent prompt (paste to the local agent)
 
-> In the London-Ambulance-Service-System repository, check out the branch
-> `claude/vibrant-mayer-fu71l2` and follow
+> In the London-Ambulance-Service-System repository, check out `main`, pull
+> it, and follow
 > `falcomchain_experiments/gurobi/RUNBOOK_FEASIBLE_SETS.md` end to end with
 > the Gurobi licence on this machine. Do not rebuild the instances and do not
 > re-run the chains. Steps 2 to 4 are required, step 1 is optional. When
