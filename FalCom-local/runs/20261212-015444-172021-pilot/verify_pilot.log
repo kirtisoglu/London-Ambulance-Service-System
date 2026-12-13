@@ -1,0 +1,6 @@
+pilot_las_s1_T2500.npz 250 snapshots plus best passed, mean drive minutes 3.977130156975627
+pilot_las_s2_T2500.npz 250 snapshots plus best passed, mean drive minutes 3.939796141206256
+pilot_las_s3_T2500.npz 250 snapshots plus best passed, mean drive minutes 3.9717062466507977
+pilot_las_s4_T2500.npz 250 snapshots plus best passed, mean drive minutes 3.915393864538989
+post-burn step means [5.21078750e+01 2.21643750e+01 4.17223136e+06 5.45163619e+06] minutes 3.9510066023429173
+retained snapshots 800 same, different, distance-standardized 0.28044312332665744 0.020065789972272804 0.13478397783534196

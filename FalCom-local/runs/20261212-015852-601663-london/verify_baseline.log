@@ -1,0 +1,6 @@
+london_las_s1_T80000.npz 2000 snapshots plus best passed, mean drive minutes 4.002698694656821
+london_las_s2_T80000.npz 2000 snapshots plus best passed, mean drive minutes 4.005374942636766
+london_las_s3_T80000.npz 2000 snapshots plus best passed, mean drive minutes 3.9987705092322074
+london_las_s4_T80000.npz 2000 snapshots plus best passed, mean drive minutes 3.992391426377248
+post-burn step means [5.17982148e+01 2.21267070e+01 4.22376619e+06 5.47592513e+06] minutes 3.9998088932257603
+retained snapshots 6400 same, different, distance-standardized 0.27196563228357984 0.020262310930233007 0.1334365813343291

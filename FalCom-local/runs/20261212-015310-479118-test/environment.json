@@ -1,0 +1,71 @@
+{
+  "os": "Darwin",
+  "release": "27.2",
+  "architecture": "arm64",
+  "cpu": "Apple M3 Pro",
+  "logical_cpus": 11,
+  "memory_bytes": 19327352832,
+  "python": "3.12.2",
+  "packages": {
+    "pandas": "2.2.3",
+    "kiwisolver": "1.5.1",
+    "networkx": "3.7",
+    "pip": "24.0",
+    "fonttools": "4.69.1",
+    "geopandas": "1.2.1",
+    "numpy": "2.3.5",
+    "matplotlib": "3.10.8",
+    "pyarrow": "26.0.1",
+    "packaging": "26.4",
+    "pillow": "13.0.0",
+    "contourpy": "1.4.0",
+    "tqdm": "4.70.1",
+    "pyogrio": "0.13.0",
+    "certifi": "2026.11.20",
+    "shapely": "2.2.0",
+    "cycler": "0.12.1",
+    "tzdata": "2026.6",
+    "pyproj": "3.8.0",
+    "python-dateutil": "4.0.0",
+    "scipy": "1.17.0",
+    "pyparsing": "3.3.3",
+    "pytz": "2026.6"
+  },
+  "repositories": {
+    "London": {
+      "commit": "15e76ea2781cc32f20016d91d9d14b055e88c829",
+      "tracked_changes": false
+    },
+    "Chain": {
+      "commit": "af811ee8bb1a691bb666f312201c54b3887e776c",
+      "tracked_changes": false
+    }
+  },
+  "settings": {
+    "PYTHONHASHSEED": "0",
+    "OPENBLAS_NUM_THREADS": "1",
+    "OMP_NUM_THREADS": "1",
+    "MKL_NUM_THREADS": "1",
+    "VECLIB_MAXIMUM_THREADS": "1"
+  },
+  "script_sha256": {
+    "london_audit.py": "043ad0050a8114b44233c38a3d7a058bc53b80d2cabf02e4cf44cff7a234a7b1",
+    "verify_london_pilots.py": "0f99df6e063b3f69b9d4b8a3f1bc2714540fd4469d1c3fe47d608edf7bd07668",
+    "exact_stationary_3x4.py": "aabf2d6f45fa445fb408947420ac0f0db35e2800b3d3eb98ba8ca31df75c14ed",
+    "suite.py": "7a2714bf53dd42d6687785b6984e6d7b8b5fb222c2c1bc1f216f6bc257ddbcb9",
+    "grid_benchmarks.py": "bdb9e59205c660ca6c4276a7a547fdc0ffb4a5c46a518f366f88782421b80c03",
+    "grid_snapshots.py": "f4ef8c9a5594ec29d854feb8fed18d623e2f50404d7e9049ee7066f0d0ae1382",
+    "strict_london.py": "67f4681089f6f4c68b193b4ecafeaa4b2fec8eff073c6b1a455539a4eb4a4143",
+    "enumerate_small.py": "4fac0da07abea3fde656fdda1d2e6d9e71cf1347e84fe2ac3b8505aeaca16509",
+    "check_mixed_runs.py": "841e6005d0253d6274a5c9c4823fa84b96d426dda18c937e3aba30a798bb8b12",
+    "launch.py": "631e70984dd960efa7c658e9e6764a63259e3830e862ecad7e5cf04f8ec014c0",
+    "run_strict.py": "f4b010d66b3c1cae754ff956c15bcfebd1a8fb75271464e044550dff24e43ab4",
+    "london_constraints.py": "0aa7a87975f533c660bf8f82405b68c5a5e64adf2fd9b3e2a5b9a909247bfbef",
+    "strict_mip.py": "f04bc746dd76170b21c1d0d78e2ab1213fb947783d863a3b264d680c152131dd",
+    "placements.py": "492ffd48d091357f7a85127bfa33dd4e1a09e021d9660f3fee88834a9ba31f2e",
+    "run.sh": "8a9cd41e322f03b334afa110413f68087af567329d0372630ac28b8938324f1d",
+    "requirements.txt": "41dfff8c69bd01bb4fe965c08d8b208ba76f199c7acf57abc22ae0f3f1324573"
+  },
+  "started_utc": "2026-12-11T22:53:11.056053+00:00",
+  "mode": "test"
+}

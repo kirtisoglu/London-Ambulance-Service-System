@@ -1,0 +1,1 @@
+{"started_utc": "2026-12-11T22:58:55.832709+00:00", "stage": "anneal", "arguments": ["suite.py", "runs/20261212-015855-745027-anneal/anneal", "--family", "anneal", "--execute"], "returncode": 0, "elapsed_s": 14192.845505125122, "finished_utc": "2026-12-12T02:55:28.792882+00:00", "log_sha256": "b32c68f9817b38c00fb5323d2c3db9608b87928cac94de57cda06dd5de0de309"}

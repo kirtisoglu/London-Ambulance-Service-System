@@ -1,0 +1,4 @@
+{"args": ["run_strict.py", "las", "runs/20261212-015444-172021-pilot/pilot/pilot_las_s1_T2500.npz", "--steps", "2500", "--save-every", "10", "--seed", "1"], "status": 0, "wall_s": 53.13512825011276}
+{"args": ["run_strict.py", "las", "runs/20261212-015444-172021-pilot/pilot/pilot_las_s2_T2500.npz", "--steps", "2500", "--save-every", "10", "--seed", "2"], "status": 0, "wall_s": 53.87296695820987}
+{"args": ["run_strict.py", "las", "runs/20261212-015444-172021-pilot/pilot/pilot_las_s3_T2500.npz", "--steps", "2500", "--save-every", "10", "--seed", "3"], "status": 0, "wall_s": 53.04044454195537}
+{"args": ["run_strict.py", "las", "runs/20261212-015444-172021-pilot/pilot/pilot_las_s4_T2500.npz", "--steps", "2500", "--save-every", "10", "--seed", "4"], "status": 0, "wall_s": 54.633534874999896}
